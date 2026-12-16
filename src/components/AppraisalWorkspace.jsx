@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Api, emptyEntries } from "../lib/api";
 import { Calc } from "../lib/calc";
+import { registerFlusher } from "../lib/pendingSaves";
 import { CATEGORIES, COLUMNS } from "../lib/config";
 import { editableFields, formatDate, getAccess, getPhases } from "../lib/phases";
 import { focusField, overallProgress } from "../lib/progress";
@@ -193,6 +194,39 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
     setMessage(null);
   }, []);
 
+  // Everything that reaches the database goes through persist(): writes are queued one after another,
+  // and only items whose numbers are valid are sent (empty boxes are fine, so partial work is kept).
+  const latest = useRef({ entries, fields, subject });
+  latest.current = { entries, fields, subject };
+  const queue = useRef(Promise.resolve());
+
+  const persist = useCallback(() => {
+    const run = async () => {
+      const { entries: current, fields: editable, subject: who } = latest.current;
+      if (!editable.length) return true;
+      const dirty = Object.keys(current).filter((id) =>
+        editable.some((field) => current[id][field] !== savedRef.current[id]?.[field])
+      );
+      const ready = dirty.filter((id) =>
+        NUMERIC_FIELDS.every((field) => !editable.includes(field) || Calc.parseScore(current[id][field]) !== null)
+      );
+      if (!ready.length) return dirty.length === 0;
+      setSaving(true);
+      try {
+        await Api.saveEntries(who.userId, current, ready, editable);
+        savedRef.current = { ...savedRef.current };
+        for (const id of ready) savedRef.current[id] = { ...current[id] };
+        setEntries((prev) => ({ ...prev }));
+        return ready.length === dirty.length;
+      } finally {
+        setSaving(false);
+      }
+    };
+    const result = queue.current.then(run, run);
+    queue.current = result.catch(() => {});
+    return result;
+  }, []);
+
   async function save() {
     for (const id of dirtyIds) {
       for (const field of NUMERIC_FIELDS) {
@@ -207,21 +241,50 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
       setMessage({ tone: "info", text: "No changes to save." });
       return true;
     }
-    setSaving(true);
+    const count = dirtyIds.length;
     try {
-      await Api.saveEntries(subject.userId, entries, dirtyIds, fields);
-      savedRef.current = { ...savedRef.current };
-      for (const id of dirtyIds) savedRef.current[id] = { ...entries[id] };
-      setEntries((prev) => ({ ...prev }));
-      setMessage({ tone: "success", text: `Saved ${dirtyIds.length} item${dirtyIds.length > 1 ? "s" : ""}.` });
+      await persist();
+      setMessage({ tone: "success", text: `Saved ${count} item${count > 1 ? "s" : ""}.` });
       return true;
     } catch (err) {
       setMessage({ tone: "error", text: err.message || "Unable to save." });
       return false;
-    } finally {
-      setSaving(false);
     }
   }
+
+  // Autosave shortly after the last keystroke, so nothing depends on pressing Save.
+  useEffect(() => {
+    if (!dirtyIds.length) return undefined;
+    const timer = setTimeout(() => {
+      persist().then(
+        () => setMessage((current) => (current?.auto ? null : current)),
+        () =>
+          setMessage({
+            tone: "error",
+            auto: true,
+            text: "Could not save automatically. Check your connection, then press Save."
+          })
+      );
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [entries, dirtyIds.length, persist]);
+
+  // Save when the tab is hidden or closed, when leaving the appraisal, and before logging out.
+  useEffect(() => {
+    const flush = () => persist().catch(() => {});
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flush);
+    const unregister = registerFlusher(persist);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flush);
+      unregister();
+      flush();
+    };
+  }, [persist]);
 
   async function handleUpload(itemId, files) {
     setUploadingItem(itemId);

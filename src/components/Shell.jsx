@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { GUIDELINES_FILE } from "../lib/config";
+import { flushPendingSaves } from "../lib/pendingSaves";
 import PageLoader from "./PageLoader";
 
 const prefetchRoute = {
@@ -75,6 +76,8 @@ export default function Shell() {
 
   async function handleLogout() {
     setDrawerOpen(false);
+    const saved = await flushPendingSaves();
+    if (!saved && !window.confirm("Some entries could not be saved and will be lost. Log out anyway?")) return;
     await logout();
     startTransition(() => navigate("/login", { replace: true }));
   }
