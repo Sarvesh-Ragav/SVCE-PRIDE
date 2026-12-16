@@ -1,0 +1,296 @@
+import { useMemo, useRef, useState } from "react";
+import { FILE_LIMITS } from "../lib/api";
+import { Calc } from "../lib/calc";
+
+const COLUMN_ORDER = ["goalSetting", "goalAchievement", "hodScore", "principalScore"];
+
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function Details({ item, entry, canEdit, achievementNote, attachments, uploading, onChange, onUpload, onRemove, onDownload }) {
+  const fileInput = useRef(null);
+  const text = entry.achievementText;
+  return (
+    <div className="it-detail" id={`details-${item.id}`}>
+      <div className="it-detail-text">
+        <div className="achievement-head">
+          <h4 id={`ach-${item.id}`}>Achievements &amp; work completed</h4>
+          {!canEdit ? <span className="field-note">🔒 {achievementNote}</span> : null}
+        </div>
+        {canEdit ? (
+          <>
+            <textarea
+              aria-labelledby={`ach-${item.id}`}
+              rows={3}
+              maxLength={5000}
+              value={text}
+              placeholder="Describe what you have done and completed against this goal, with key outcomes."
+              onChange={(event) => onChange("achievementText", event.target.value)}
+            />
+            <p className="char-count">{text.length} / 5000</p>
+          </>
+        ) : text.trim() ? (
+          <p className="achievement-text">{text}</p>
+        ) : (
+          <p className="achievement-text is-empty">No achievement details entered.</p>
+        )}
+      </div>
+
+      <div className="it-detail-files">
+        <p className="attachments-title">Supporting documents</p>
+        {attachments.length ? (
+          <ul className="attachment-list">
+            {attachments.map((file) => (
+              <li key={file.id}>
+                <button type="button" className="attachment-name" onClick={() => onDownload(file)}>
+                  <span aria-hidden="true">📎</span> {file.name}
+                </button>
+                <span className="attachment-size">{formatSize(file.size)}</span>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className="attachment-remove"
+                    aria-label={`Remove ${file.name}`}
+                    onClick={() => onRemove(file)}
+                  >
+                    Remove
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="attachment-empty">No files attached.</p>
+        )}
+        {canEdit ? (
+          <div className="attachment-upload">
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              hidden
+              accept={FILE_LIMITS.accept}
+              onChange={(event) => {
+                const files = [...event.target.files];
+                event.target.value = "";
+                if (files.length) onUpload(files);
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-outline"
+              disabled={uploading || attachments.length >= FILE_LIMITS.maxPerItem}
+              onClick={() => fileInput.current?.click()}
+            >
+              {uploading ? "Uploading…" : "Attach files"}
+            </button>
+            <span className="attachment-hint">
+              PDF, image, Word or Excel · 10 MB each · max {FILE_LIMITS.maxPerItem}
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Compact entry table for one category: the four scores sit side by side on one row per item
+ * (Tab / Enter moves down a column, spreadsheet style); text and files live in a collapsible
+ * "Details" row so they stay out of the way.
+ */
+export default function ItemTable({
+  category,
+  entries,
+  access,
+  invalid,
+  attachments,
+  uploadingItem,
+  onChange,
+  onUpload,
+  onRemove,
+  onDownload
+}) {
+  const tableRef = useRef(null);
+  const [expanded, setExpanded] = useState(() => new Set());
+
+  const columns = useMemo(
+    () => [
+      { key: "goalSetting", label: "Goal Setting", short: "Setting", access: access.goalSetting },
+      { key: "goalAchievement", label: "Goal Achievement", short: "Achieved", access: access.achievement },
+      { key: "hodScore", label: "HOD Score", short: "HOD", access: access.hodScore },
+      { key: "principalScore", label: "Principal Score", short: "Principal", access: access.principalScore }
+    ],
+    [access]
+  );
+  const totals = Calc.categoryTotals(category, entries);
+  const canEditDetails = access.achievement.editable;
+
+  const hasDetails = (item) =>
+    entries[item.id].achievementText.trim() !== "" || (attachments[item.id] || []).length > 0;
+  const expandable = category.items.filter((item) => canEditDetails || hasDetails(item));
+  const allOpen = expandable.length > 0 && expandable.every((item) => expanded.has(item.id));
+
+  function toggle(id) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAll() {
+    setExpanded(allOpen ? new Set() : new Set(expandable.map((item) => item.id)));
+  }
+
+  function handleKeyDown(event, field) {
+    if (["-", "+", "e", "E"].includes(event.key)) {
+      event.preventDefault();
+      return;
+    }
+    const isTab = event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey;
+    if (!isTab && event.key !== "Enter") return;
+    const inputs = [...tableRef.current.querySelectorAll("input[data-item]:not(:disabled)")];
+    inputs.sort(
+      (a, b) =>
+        COLUMN_ORDER.indexOf(a.dataset.column) - COLUMN_ORDER.indexOf(b.dataset.column) ||
+        Number(a.dataset.row) - Number(b.dataset.row)
+    );
+    const next = inputs[inputs.indexOf(event.target) + (event.shiftKey ? -1 : 1)];
+    if (!next) return; // end of the table: let Tab leave normally
+    event.preventDefault();
+    next.focus();
+  }
+
+  return (
+    <div className="item-table" ref={tableRef} role="table" aria-label={`${category.name} items`}>
+      {expandable.length > 0 ? (
+        <div className="it-toolbar">
+          <button type="button" className="text-link" onClick={toggleAll}>
+            {allOpen ? "Hide all details" : "Show all details"}
+          </button>
+        </div>
+      ) : null}
+
+      <div className="it-head" role="row">
+        <span role="columnheader">Contribution</span>
+        {columns.map((column) => (
+          <span key={column.key} role="columnheader" className={column.access.editable ? "is-open" : "is-locked"}>
+            <strong>{column.label}</strong>
+            <small>
+              <span aria-hidden="true">{column.access.editable ? "● " : "🔒 "}</span>
+              {column.access.note}
+            </small>
+          </span>
+        ))}
+        <span role="columnheader">Details</span>
+      </div>
+
+      {category.items.map((item, row) => {
+        const entry = entries[item.id];
+        const files = attachments[item.id] || [];
+        const open = expanded.has(item.id);
+        const hasText = entry.achievementText.trim() !== "";
+        const canOpen = canEditDetails || hasDetails(item);
+        return (
+          <div className="it-item" key={item.id}>
+            <div className="it-row" role="row">
+              <div className="it-desc" role="cell">
+                <span className="item-no">{item.id}</span>
+                <span>{item.description}</span>
+              </div>
+
+              {columns.map((column) => (
+                <label className={`it-cell${column.access.editable ? "" : " is-locked"}`} key={column.key} role="cell">
+                  <span className="it-label">
+                    {column.short}
+                    {column.access.editable ? "" : " 🔒"}
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    data-item={item.id}
+                    data-column={column.key}
+                    data-row={row}
+                    disabled={!column.access.editable}
+                    value={entry[column.key]}
+                    placeholder={column.access.editable ? "0" : "—"}
+                    title={column.access.note}
+                    aria-label={`${item.id} ${column.label}`}
+                    className={invalid[item.id]?.[column.key] ? "is-invalid" : undefined}
+                    onChange={(event) => onChange(item.id, column.key, event.target.value)}
+                    onFocus={(event) => event.target.select()}
+                    onKeyDown={(event) => handleKeyDown(event, column.key)}
+                  />
+                </label>
+              ))}
+
+              <div className="it-details-cell" role="cell">
+                <button
+                  type="button"
+                  className={`details-btn${hasDetails(item) ? " has-content" : ""}`}
+                  disabled={!canOpen}
+                  aria-expanded={open}
+                  aria-controls={`details-${item.id}`}
+                  onClick={() => toggle(item.id)}
+                >
+                  <span>
+                    {open
+                      ? "Hide"
+                      : canEditDetails
+                        ? hasDetails(item)
+                          ? "Edit"
+                          : "Add"
+                        : canOpen
+                          ? "View"
+                          : "None"}
+                  </span>
+                  {hasText ? <span className="details-badge" title="Has notes">✎</span> : null}
+                  {files.length ? (
+                    <span className="details-badge" title={`${files.length} file(s)`}>
+                      📎{files.length}
+                    </span>
+                  ) : null}
+                </button>
+              </div>
+            </div>
+
+            {open ? (
+              <Details
+                item={item}
+                entry={entry}
+                canEdit={canEditDetails}
+                achievementNote={access.achievement.note}
+                attachments={files}
+                uploading={uploadingItem === item.id}
+                onChange={(field, value) => onChange(item.id, field, value)}
+                onUpload={(list) => onUpload(item.id, list)}
+                onRemove={onRemove}
+                onDownload={onDownload}
+              />
+            ) : null}
+          </div>
+        );
+      })}
+
+      <div className="it-foot" role="row">
+        <span className="it-foot-label" role="cell">
+          Total
+        </span>
+        {columns.map((column) => (
+          <output key={column.key} role="cell" aria-label={`${column.label} total`}>
+            <span className="it-foot-short">{column.short}</span>
+            {Calc.format(totals[column.key])}
+          </output>
+        ))}
+        <span className="it-foot-spacer" />
+      </div>
+    </div>
+  );
+}

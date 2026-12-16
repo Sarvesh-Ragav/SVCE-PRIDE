@@ -8,7 +8,7 @@ import { CATEGORIES, COLUMNS } from "../lib/config";
 import { editableFields, formatDate, getAccess, getPhases } from "../lib/phases";
 import { focusField, overallProgress } from "../lib/progress";
 import CategoryTimeline from "./CategoryTimeline";
-import ItemCard from "./ItemCard";
+import ItemTable from "./ItemTable";
 import PageLoader from "./PageLoader";
 
 const NUMERIC_FIELDS = ["goalSetting", "goalAchievement", "hodScore", "principalScore"];
@@ -282,7 +282,6 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
   const prevCode = index > 0 ? CATEGORIES[index - 1].code : null;
   const nextCode = isSummary ? null : index < CATEGORIES.length - 1 ? CATEGORIES[index + 1].code : "summary";
   const canEdit = fields.length > 0;
-  const totals = category ? Calc.categoryTotals(category, entries) : null;
   const heading = isSelf ? "Staff Appraisal" : `Appraisal · ${subject.name}`;
 
   async function saveAndGo(code) {
@@ -336,32 +335,18 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
               </p>
             </div>
 
-            <div className="item-list">
-              {category.items.map((item) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  entry={entries[item.id]}
-                  access={access}
-                  invalid={invalid[item.id]}
-                  attachments={attachments[item.id] || []}
-                  uploading={uploadingItem === item.id}
-                  onChange={(f, v) => handleChange(item.id, f, v)}
-                  onUpload={(files) => handleUpload(item.id, files)}
-                  onRemove={handleRemove}
-                  onDownload={handleDownload}
-                />
-              ))}
-            </div>
-
-            <div className="category-totals">
-              {COLUMNS.map((column) => (
-                <div className="total" key={column.key}>
-                  <span className="total-label">{column.label} Total</span>
-                  <output>{Calc.format(totals[column.key])}</output>
-                </div>
-              ))}
-            </div>
+            <ItemTable
+              category={category}
+              entries={entries}
+              access={access}
+              invalid={invalid}
+              attachments={attachments}
+              uploadingItem={uploadingItem}
+              onChange={handleChange}
+              onUpload={handleUpload}
+              onRemove={handleRemove}
+              onDownload={handleDownload}
+            />
           </section>
         )}
       </motion.div>
