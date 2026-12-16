@@ -76,8 +76,11 @@ export default function Shell() {
 
   async function handleLogout() {
     setDrawerOpen(false);
-    const saved = await flushPendingSaves();
-    if (!saved && !window.confirm("Some entries could not be saved and will be lost. Log out anyway?")) return;
+    // Save anything pending, but never let a slow or failed save stop the user from logging out.
+    await Promise.race([
+      flushPendingSaves().catch(() => false),
+      new Promise((resolve) => window.setTimeout(resolve, 4000))
+    ]);
     await logout();
     startTransition(() => navigate("/login", { replace: true }));
   }

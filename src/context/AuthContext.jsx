@@ -83,7 +83,16 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     setError("");
-    await Api.logout();
+    try {
+      await Api.logout();
+    } catch {
+      // Even if the server can't be reached, end the session on this device.
+      try {
+        await supabase.auth.signOut({ scope: "local" });
+      } catch {
+        /* ignore */
+      }
+    }
     setSession(null);
     setEmployee(null);
   }, []);
