@@ -53,7 +53,13 @@ export function buildStaffDashboard({ employee, phases, entries }) {
   const rows = [
     ["goalSetting", "Goal Setting", phases.goalSetting, cycleSteps[0].done],
     ["goalAchievement", "Goal Achievement", phases.achievement, cycleSteps[1].done],
-    ["review", "HOD & Principal Review", phases.review, cycleSteps[2].done]
+    ["hodReview", "HOD Review", phases.hodReview, hod.total > 0 && hod.filled === hod.total],
+    [
+      "principalReview",
+      "Principal Review",
+      phases.principalReview,
+      principal.total > 0 && principal.filled === principal.total
+    ]
   ];
   const deadlineRows = rows.map(([key, label, phase, done]) => ({
     key,
@@ -81,7 +87,8 @@ export function buildReviewerDashboard({ employee, phases, faculty }) {
   const rows = [
     ["goalSetting", "Goal Setting", phases.goalSetting],
     ["goalAchievement", "Goal Achievement", phases.achievement],
-    ["review", employee.role === "hod" ? "HOD Review" : "Principal Review", phases.review]
+    ["hodReview", "HOD Review", phases.hodReview],
+    ["principalReview", "Principal Review", phases.principalReview]
   ];
   const deadlineRows = rows.map(([key, label, phase]) => ({
     key,

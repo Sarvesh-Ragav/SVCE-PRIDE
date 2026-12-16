@@ -34,10 +34,13 @@ function phase(label, opens, closes, today) {
 
 export function getPhases(deadlines, today = todayIST()) {
   const d = deadlines || {};
+  const review = phase("HOD & Principal Review", d.reviewOpens, d.reviewCloses, today);
   return {
     goalSetting: phase("Goal Setting", d.goalSettingOpens, d.goalSettingCloses, today),
     achievement: phase("Goal Achievement", d.achievementOpens, d.achievementCloses, today),
-    review: phase("HOD & Principal Review", d.reviewOpens, d.reviewCloses, today)
+    review, // drives locking; HOD and Principal currently share one review window
+    hodReview: { ...review, label: "HOD Review" },
+    principalReview: { ...review, label: "Principal Review" }
   };
 }
 
