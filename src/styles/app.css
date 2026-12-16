@@ -5,14 +5,14 @@
   --navy-deep: #071628;
   --gold: #a8873a;
   --gold-bright: #c9a84c;
-  --gold-soft: #f7f2e6;
-  --bg: #eef1f5;
-  --bg-wash: #e6ebf2;
-  --surface: #ffffff;
-  --line: #d5dce6;
-  --line-soft: #e8edf3;
+  --gold-soft: #f6ecd3;
+  --bg: #f2e9d8;
+  --bg-wash: #eadfc7;
+  --surface: #fffbf1;
+  --line: #dccfb2;
+  --line-soft: #ece2cc;
   --text: #152033;
-  --muted: #5a6578;
+  --muted: #6b6354;
   --danger: #a61f1a;
   --radius: 8px;
   --radius-sm: 5px;
@@ -32,7 +32,7 @@ body {
   line-height: 1.55;
   color: var(--text);
   background:
-    radial-gradient(1200px 500px at 50% -80px, rgba(22, 55, 92, 0.07), transparent 70%),
+    radial-gradient(1200px 500px at 50% -80px, rgba(168, 135, 58, 0.12), transparent 70%),
     linear-gradient(180deg, var(--bg-wash) 0%, var(--bg) 40%, var(--bg) 100%);
   background-attachment: fixed;
   min-height: 100vh;
@@ -70,7 +70,7 @@ button, input { font: inherit; color: inherit; }
   background: var(--surface); color: var(--navy); border-color: var(--line);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
 }
-.btn-outline:hover { border-color: var(--navy); background: #f8fafc; }
+.btn-outline:hover { border-color: var(--navy); background: #f8f0de; }
 .btn-ghost {
   background: rgba(255, 255, 255, 0.06); color: #f0f4fa;
   border-color: rgba(255, 255, 255, 0.22); min-height: 34px; padding: 0 14px;
@@ -90,10 +90,10 @@ button, input { font: inherit; color: inherit; }
 }
 input[type="text"], input[type="password"], input[type="number"] {
   width: 100%; height: 42px; padding: 0 12px;
-  background: #fbfcfd; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: #fffdf6; border: 1px solid var(--line); border-radius: var(--radius-sm);
   transition: border-color .15s, box-shadow .15s, background-color .15s;
 }
-input:hover { border-color: #c0cad8; }
+input:hover { border-color: #cbbd9f; }
 input:focus {
   outline: none; background: var(--surface);
   border-color: var(--navy-soft);
@@ -126,7 +126,7 @@ input.is-invalid {
 .login-card {
   position: relative; z-index: 1;
   width: 100%; max-width: 420px; padding: 40px 36px 34px; text-align: center;
-  background: linear-gradient(180deg, #ffffff 0%, #fbfcfd 100%);
+  background: linear-gradient(180deg, #fffdf6 0%, #faf2df 100%);
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 10px;
   box-shadow: var(--shadow-lg), 0 0 0 1px rgba(7, 22, 40, 0.06);
@@ -403,7 +403,7 @@ input.is-invalid {
   place-items: center;
   border-radius: 50%;
   border: 2px solid var(--line);
-  background: #fff;
+  background: #fffdf6;
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
@@ -489,7 +489,7 @@ input.is-invalid {
 .status-pill-success { background: #e7f5ec; color: #1f7a3f; }
 .status-pill-warn { background: #fff4df; color: #9a6700; }
 .status-pill-info { background: #e8eef8; color: #1c3a63; }
-.status-pill-neutral { background: #eef1f5; color: #5a6578; }
+.status-pill-neutral { background: #efe6d2; color: #6b6354; }
 .null-value {
   color: #9aa3b2;
   font-weight: 500;
@@ -503,13 +503,13 @@ input.is-invalid {
 }
 .cycle-step.is-empty .cycle-node {
   border-style: dashed;
-  background: #f8fafc;
+  background: #f8f0de;
 }
 .cycle-empty-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #c5ccd8;
+  background: #cfc4aa;
 }
 .dash-deadline-links {
   display: flex;
@@ -545,7 +545,7 @@ input.is-invalid {
   padding: 14px 16px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-sm);
-  background: #fbfcfd;
+  background: #fffdf6;
 }
 .dept-stat.is-alert {
   background: #fff8f0;
@@ -587,7 +587,7 @@ input.is-invalid {
 .category-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
   padding: 14px 22px;
-  background: linear-gradient(180deg, #fafbfd 0%, #f4f7fb 100%);
+  background: linear-gradient(180deg, #fbf5e6 0%, #f6edd9 100%);
   border-bottom: 1px solid var(--line);
   border-left: 3px solid var(--gold);
 }
@@ -600,7 +600,7 @@ input.is-invalid {
 }
 .grid-head {
   padding-top: 10px; padding-bottom: 10px;
-  background: #f7f9fc; border-bottom: 1px solid var(--line);
+  background: #f7f0e0; border-bottom: 1px solid var(--line);
   font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
   text-transform: uppercase; color: var(--muted);
 }
@@ -615,7 +615,7 @@ input.is-invalid {
 }
 .cell input {
   text-align: right; font-variant-numeric: tabular-nums;
-  height: 36px; background: #fbfcfd;
+  height: 36px; background: #fffdf6;
 }
 .totals-row {
   align-items: stretch; padding-top: 12px; padding-bottom: 14px;
