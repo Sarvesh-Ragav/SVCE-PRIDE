@@ -45,14 +45,11 @@ function DeadlinesCard({ rows, error }) {
   return (
     <motion.section
       className="panel dash-deadlines"
+      aria-label="This year's windows"
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1, duration: 0.35 }}
     >
-      <div className="dash-deadlines-head">
-        <h2 className="section-title">This year&apos;s windows</h2>
-      </div>
-
       <ul className="deadline-list">
         {rows.map((row) => (
           <li key={row.key} className="deadline-row">
