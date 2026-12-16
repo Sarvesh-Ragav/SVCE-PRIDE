@@ -10,7 +10,7 @@ function formatSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function Details({ item, entry, canEdit, achievementNote, attachments, uploading, onChange, onUpload, onRemove, onDownload }) {
+function Details({ item, entry, canEdit, attachments, uploading, onChange, onUpload, onRemove, onDownload }) {
   const fileInput = useRef(null);
   const text = entry.achievementText;
   // Locked and empty: show the controls greyed out so the layout is visible before the window opens.
@@ -20,7 +20,6 @@ function Details({ item, entry, canEdit, achievementNote, attachments, uploading
       <div className="it-detail-text">
         <div className="achievement-head">
           <h4 id={`ach-${item.id}`}>Achievements &amp; work completed</h4>
-          {!canEdit ? <span className="field-note">{achievementNote}</span> : null}
         </div>
         {canEdit ? (
           <>
@@ -29,7 +28,6 @@ function Details({ item, entry, canEdit, achievementNote, attachments, uploading
               rows={3}
               maxLength={5000}
               value={text}
-              placeholder="Describe what you have done and completed against this goal, with key outcomes."
               onChange={(event) => onChange("achievementText", event.target.value)}
             />
             <p className="char-count">{text.length} / 5000</p>
@@ -42,7 +40,6 @@ function Details({ item, entry, canEdit, achievementNote, attachments, uploading
             rows={3}
             disabled
             value=""
-            placeholder={`Describe what you have done and completed against this goal. ${achievementNote}.`}
             readOnly
           />
         )}
@@ -97,7 +94,7 @@ function Details({ item, entry, canEdit, achievementNote, attachments, uploading
               {uploading ? "Uploading…" : "Attach files"}
             </button>
             <span className="attachment-hint">
-              PDF, image, Word or Excel · 10 MB each · max {FILE_LIMITS.maxPerItem}
+              PDF only · 25 KB each
             </span>
           </div>
         ) : null}
@@ -274,7 +271,6 @@ export default function ItemTable({
                 item={item}
                 entry={entry}
                 canEdit={canEditDetails}
-                achievementNote={access.achievement.note}
                 attachments={files}
                 uploading={uploadingItem === item.id}
                 onChange={(field, value) => onChange(item.id, field, value)}

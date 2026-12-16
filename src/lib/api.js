@@ -6,19 +6,10 @@ const YEAR = CONFIG.academicYear;
 const YEAR_SLUG = YEAR.replace("–", "-");
 
 export const FILE_LIMITS = {
-  maxBytes: 10 * 1024 * 1024,
+  maxBytes: 25 * 1024,
   maxPerItem: 5,
-  accept:
-    ".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,application/pdf,image/png,image/jpeg",
-  mimeTypes: [
-    "application/pdf",
-    "image/png",
-    "image/jpeg",
-    "application/msword",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-  ]
+  accept: ".pdf,application/pdf",
+  mimeTypes: ["application/pdf"]
 };
 
 function apiError(fallback, error) {
@@ -214,10 +205,10 @@ export const Api = {
   },
 
   async uploadAttachment(userId, itemId, file) {
-    if (file.size > FILE_LIMITS.maxBytes) throw new Error(`${file.name} is larger than 10 MB.`);
+    if (file.size > FILE_LIMITS.maxBytes) throw new Error(`${file.name} is larger than 25 KB.`);
     if (file.size === 0) throw new Error(`${file.name} is empty.`);
     if (!FILE_LIMITS.mimeTypes.includes(file.type)) {
-      throw new Error(`${file.name}: only PDF, image, Word and Excel files are allowed.`);
+      throw new Error(`${file.name}: only PDF files are allowed.`);
     }
     const path = `${userId}/${YEAR_SLUG}/${itemId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
     const { error: uploadError } = await supabase.storage
