@@ -264,13 +264,15 @@ export const Api = {
     return data.signedUrl;
   },
 
-  /** Staff visible to the signed-in HOD (own department) or Principal (everyone), with progress. */
+  /** People who report to the signed-in HOD (their team) or Principal (all staff and HODs), with progress. */
   async listReviewees() {
+    const me = await currentUserId();
     const [profiles, entries] = await Promise.all([
       supabase
         .from("staff_profiles")
         .select("id, staff_id, name, designation, department")
-        .eq("role", "staff")
+        .in("role", ["staff", "hod"])
+        .neq("id", me)
         .order("name"),
       supabase
         .from("appraisal_entries")

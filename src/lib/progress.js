@@ -9,8 +9,8 @@ export function hasValue(entry, field) {
 }
 
 /** The column that matters most for this viewer right now (drives timeline ticks and dashboards). */
-export function focusField(viewerRole, phases) {
-  if (viewerRole === "hod") return "hodScore";
+export function focusField(viewerRole, isSelf, phases) {
+  if (viewerRole === "hod" && !isSelf) return "hodScore";
   if (viewerRole === "principal") return "principalScore";
   const s = phases.achievement.state;
   return s === "open" || s === "closed" ? "goalAchievement" : "goalSetting";

@@ -48,7 +48,7 @@ export default function ReviewList() {
 
   const scoreKey = employee.role === "hod" ? "hod" : "principal";
   const scoreLabel = employee.role === "hod" ? "HOD scored" : "Principal scored";
-  const scope = employee.role === "hod" ? employee.department : "All departments";
+  const scope = employee.role === "hod" ? "Your team" : "All staff and HODs";
 
   return (
     <>

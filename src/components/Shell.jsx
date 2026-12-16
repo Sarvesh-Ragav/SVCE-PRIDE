@@ -87,7 +87,8 @@ export default function Shell() {
   }
 
   const closeDrawer = () => setDrawerOpen(false);
-  const isStaff = employee.role === "staff";
+  const hasOwnAppraisal = employee.role !== "principal";
+  const canReview = employee.role !== "staff";
   const shortRole =
     employee.role === "hod"
       ? `HOD · ${employee.department}`
@@ -174,20 +175,21 @@ export default function Shell() {
                 <MenuLink to="/home" end onNavigate={closeDrawer}>
                   Dashboard
                 </MenuLink>
-                {isStaff ? (
-                  <>
-                    <MenuLink to="/appraisal" onNavigate={closeDrawer}>
-                      Self Appraisal
-                    </MenuLink>
-                    <MenuLink to="/reports" onNavigate={closeDrawer}>
-                      Past Reports
-                    </MenuLink>
-                  </>
-                ) : (
+                {hasOwnAppraisal ? (
+                  <MenuLink to="/appraisal" onNavigate={closeDrawer}>
+                    Self Appraisal
+                  </MenuLink>
+                ) : null}
+                {canReview ? (
                   <MenuLink to="/review" onNavigate={closeDrawer}>
                     Faculty Reviews
                   </MenuLink>
-                )}
+                ) : null}
+                {hasOwnAppraisal ? (
+                  <MenuLink to="/reports" onNavigate={closeDrawer}>
+                    Past Reports
+                  </MenuLink>
+                ) : null}
                 <button
                   type="button"
                   className="drawer-link"

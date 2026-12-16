@@ -46,7 +46,9 @@ export function getPhases(deadlines, today = todayIST()) {
  * `isSelf` is true when staff are looking at their own appraisal.
  */
 export function getAccess(viewerRole, isSelf, phases) {
-  const staffEdit = viewerRole === "staff" && isSelf;
+  // Staff and HODs both fill in their own appraisal; reviewers only score other people's.
+  const ownerEdit = (viewerRole === "staff" || viewerRole === "hod") && isSelf;
+  const hodIsSelf = viewerRole === "hod" && isSelf;
   const gate = (allowed, phaseInfo, otherwise) =>
     allowed
       ? phaseInfo.state === "open"
@@ -55,9 +57,13 @@ export function getAccess(viewerRole, isSelf, phases) {
       : { editable: false, note: otherwise };
 
   return {
-    goalSetting: gate(staffEdit, phases.goalSetting, "Set by the faculty member"),
-    achievement: gate(staffEdit, phases.achievement, "Entered by the faculty member"),
-    hodScore: gate(viewerRole === "hod", phases.review, "Entered by the HOD"),
+    goalSetting: gate(ownerEdit, phases.goalSetting, "Set by the faculty member"),
+    achievement: gate(ownerEdit, phases.achievement, "Entered by the faculty member"),
+    hodScore: gate(
+      viewerRole === "hod" && !isSelf,
+      phases.review,
+      hodIsSelf ? "Not applicable to your own appraisal" : "Entered by the HOD"
+    ),
     principalScore: gate(viewerRole === "principal", phases.review, "Entered by the Principal")
   };
 }

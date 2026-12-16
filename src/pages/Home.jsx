@@ -224,7 +224,7 @@ function ReviewerHome({ employee }) {
     () => buildReviewerDashboard({ employee, phases, faculty }),
     [employee, phases, faculty]
   );
-  const scope = employee.role === "hod" ? employee.department : "All departments";
+  const scope = employee.role === "hod" ? "Your team" : "All staff and HODs";
   const stat = (value) => (loading ? <NullValue /> : value);
 
   return (
@@ -238,11 +238,14 @@ function ReviewerHome({ employee }) {
         <div className="dash-welcome-copy">
           <h1 className="dash-welcome-title">Hello, {employee.name}</h1>
           <p className="dash-welcome-meta">
-            {employee.designation} · {scope}
+            {employee.designation} · {employee.role === "hod" ? employee.department : scope}
           </p>
           <p className="dash-welcome-text">
-            Review each faculty member&apos;s goals, achievements and supporting documents, and enter
-            the {employee.role === "hod" ? "HOD" : "Principal"} score during the review window.
+            Review each person&apos;s goals, achievements and supporting documents, and enter the{" "}
+            {employee.role === "hod" ? "HOD" : "Principal"} score during the review window.
+            {employee.role === "hod"
+              ? " Your own appraisal is reviewed by the Principal."
+              : ""}
           </p>
         </div>
         <div className="dash-overview-chip" role="status">
@@ -270,6 +273,11 @@ function ReviewerHome({ employee }) {
             <Link className="btn btn-primary" to="/review">
               Open Faculty Reviews <span aria-hidden="true">→</span>
             </Link>
+            {employee.role === "hod" ? (
+              <Link className="btn btn-outline" to="/appraisal/A">
+                My Self Appraisal
+              </Link>
+            ) : null}
           </div>
         </motion.section>
 

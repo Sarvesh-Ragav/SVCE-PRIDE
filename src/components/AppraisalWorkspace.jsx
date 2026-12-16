@@ -268,7 +268,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
   if (loading) return <PageLoader label="Loading appraisal" />;
   if (loadError) return <p className="form-error">{loadError}</p>;
 
-  const field = focusField(viewerRole, phases);
+  const field = focusField(viewerRole, isSelf, phases);
   const progress = overallProgress(entries, field);
   const index = category ? CATEGORIES.indexOf(category) : CATEGORIES.length;
   const prevCode = index > 0 ? CATEGORIES[index - 1].code : null;
