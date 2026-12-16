@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { Api, emptyEntries } from "../lib/api";
 import { Calc } from "../lib/calc";
 import { CATEGORIES, COLUMNS } from "../lib/config";
-import { editableFields, getAccess, getPhases } from "../lib/phases";
+import { editableFields, formatDate, getAccess, getPhases } from "../lib/phases";
 import { focusField, overallProgress } from "../lib/progress";
 import CategoryTimeline from "./CategoryTimeline";
 import ItemCard from "./ItemCard";
@@ -52,8 +52,16 @@ function SummaryView({ subject, entries }) {
             <dd>{subject.department}</dd>
           </div>
           <div>
+            <dt>Mobile Number</dt>
+            <dd>{subject.mobile || "—"}</dd>
+          </div>
+          <div>
             <dt>Email</dt>
             <dd>{subject.email}</dd>
+          </div>
+          <div>
+            <dt>Date of Joining</dt>
+            <dd>{formatDate(subject.dateOfJoining) || "—"}</dd>
           </div>
           <div>
             <dt>Academic Year</dt>

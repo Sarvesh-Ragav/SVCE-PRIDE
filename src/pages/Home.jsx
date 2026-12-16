@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { Api, emptyEntries } from "../lib/api";
 import { CONFIG } from "../lib/config";
 import { buildReviewerDashboard, buildStaffDashboard } from "../lib/dashboard";
-import { getPhases } from "../lib/phases";
+import { formatDate, getPhases } from "../lib/phases";
 
 function StatusPill({ tone, children }) {
   return <span className={`status-pill status-pill-${tone}`}>{children}</span>;
@@ -16,6 +16,28 @@ function NullValue({ label = "No data yet" }) {
     <span className="null-value" title={label}>
       —
     </span>
+  );
+}
+
+function EmployeeDetails({ employee }) {
+  const rows = [
+    ["Employee Name", employee.name],
+    ["Employee Code", employee.id],
+    ["Designation", employee.designation],
+    ["Mobile Number", employee.mobile],
+    ["Email ID", employee.email],
+    ["Department", employee.department],
+    ["Date of Joining", formatDate(employee.dateOfJoining)]
+  ];
+  return (
+    <dl className="dash-details" aria-label="Employee details">
+      {rows.map(([label, value]) => (
+        <div key={label} className={label === "Email ID" ? "is-wide" : undefined}>
+          <dt>{label}</dt>
+          <dd>{value || <NullValue label="Not provided" />}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -97,13 +119,7 @@ function StaffHome({ employee }) {
       >
         <div className="dash-welcome-copy">
           <h1 className="dash-welcome-title">Hello, {employee.name}</h1>
-          <p className="dash-welcome-meta">
-            {employee.designation} · {employee.department}
-          </p>
-          <p className="dash-welcome-text">
-            Continue your staff performance appraisal for Academic Year {CONFIG.academicYear}, review
-            department progress, or access past-year reports.
-          </p>
+          <EmployeeDetails employee={employee} />
         </div>
         <div className="dash-overview-chip" role="status">
           <span className="dash-overview-label">Department Overview</span>
@@ -237,16 +253,7 @@ function ReviewerHome({ employee }) {
       >
         <div className="dash-welcome-copy">
           <h1 className="dash-welcome-title">Hello, {employee.name}</h1>
-          <p className="dash-welcome-meta">
-            {employee.designation} · {employee.role === "hod" ? employee.department : scope}
-          </p>
-          <p className="dash-welcome-text">
-            Review each person&apos;s goals, achievements and supporting documents, and enter the{" "}
-            {employee.role === "hod" ? "HOD" : "Principal"} score during the review window.
-            {employee.role === "hod"
-              ? " Your own appraisal is reviewed by the Principal."
-              : ""}
-          </p>
+          <EmployeeDetails employee={employee} />
         </div>
         <div className="dash-overview-chip" role="status">
           <span className="dash-overview-label">Review Queue</span>

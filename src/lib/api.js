@@ -38,6 +38,8 @@ function toEmployee(row, userId) {
     designation: row.designation,
     department: row.department,
     email: row.email,
+    mobile: row.mobile || null,
+    dateOfJoining: row.date_of_joining || null,
     academicYear: CONFIG.academicYear
   };
 }
@@ -54,7 +56,7 @@ async function currentUserId() {
 async function fetchEmployee(userId) {
   const { data, error } = await supabase
     .from("staff_profiles")
-    .select("staff_id, name, designation, department, email, role")
+    .select("staff_id, name, designation, department, email, mobile, date_of_joining, role")
     .eq("id", userId)
     .single();
   if (error) throw apiError("Staff record not found.", error);
