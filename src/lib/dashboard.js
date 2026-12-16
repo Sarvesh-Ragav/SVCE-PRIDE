@@ -47,7 +47,7 @@ export function buildStaffDashboard({ employee, phases, entries }) {
   const cycleSteps = [
     stepFor("goalSetting", "Goal Setting", goals, phases.goalSetting),
     stepFor("goalAchievement", "Goal Achievement", achievements, phases.achievement),
-    stepFor("review", "Review", review, phases.review, "Awaiting review")
+    stepFor("review", "Review", review, phases.principalReview, "Awaiting review")
   ];
 
   const rows = [

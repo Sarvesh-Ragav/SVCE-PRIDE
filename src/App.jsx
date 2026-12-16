@@ -10,6 +10,7 @@ const Appraisal = lazy(() => import("./pages/Appraisal"));
 const Reports = lazy(() => import("./pages/Reports"));
 const ReviewList = lazy(() => import("./pages/ReviewList"));
 const ReviewDetail = lazy(() => import("./pages/ReviewDetail"));
+const Admin = lazy(() => import("./pages/Admin"));
 
 function RouteFallback() {
   const { pathname } = useLocation();
@@ -17,6 +18,8 @@ function RouteFallback() {
     ? "Loading appraisal"
     : pathname.startsWith("/review")
       ? "Loading reviews"
+    : pathname.startsWith("/admin")
+      ? "Loading HR dashboard"
       : pathname === "/reports"
         ? "Loading reports"
         : "Loading";
@@ -32,6 +35,7 @@ function RoleGate({ allow, children }) {
 
 const STAFF = ["staff", "hod"]; // people who fill in their own appraisal
 const REVIEWERS = ["hod", "principal"];
+const HR = ["hr"];
 
 export default function App() {
   return (
@@ -70,6 +74,22 @@ export default function App() {
               element={
                 <RoleGate allow={REVIEWERS}>
                   <ReviewDetail />
+                </RoleGate>
+              }
+            />
+            <Route
+              path="/admin/view/:userId/:cat?"
+              element={
+                <RoleGate allow={HR}>
+                  <ReviewDetail admin />
+                </RoleGate>
+              }
+            />
+            <Route
+              path="/admin/:tab?"
+              element={
+                <RoleGate allow={HR}>
+                  <Admin />
                 </RoleGate>
               }
             />

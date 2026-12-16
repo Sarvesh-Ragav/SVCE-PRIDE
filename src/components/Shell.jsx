@@ -83,13 +83,16 @@ export default function Shell() {
   }
 
   const closeDrawer = () => setDrawerOpen(false);
-  const hasOwnAppraisal = employee.role !== "principal";
-  const canReview = employee.role !== "staff";
+  const isHr = employee.role === "hr";
+  const hasOwnAppraisal = employee.role === "staff" || employee.role === "hod";
+  const canReview = employee.role === "hod" || employee.role === "principal";
   const shortRole =
     employee.role === "hod"
       ? `HOD · ${employee.department}`
       : employee.role === "principal"
         ? "Principal"
+        : isHr
+          ? "Human Resources"
         : `${employee.designation} · ${employee.department}`;
   // Keep one page instance per section so per-category screens share unsaved edits.
   const sectionKey = location.pathname.split("/")[1] || "home";
@@ -168,9 +171,26 @@ export default function Shell() {
 
               <nav className="drawer-nav" aria-label="Main">
                 <p className="drawer-section">Navigate</p>
-                <MenuLink to="/home" end onNavigate={closeDrawer}>
-                  Dashboard
-                </MenuLink>
+                {isHr ? (
+                  <>
+                    <MenuLink to="/admin" end onNavigate={closeDrawer}>
+                      HR Dashboard
+                    </MenuLink>
+                    <MenuLink to="/admin/staff" onNavigate={closeDrawer}>
+                      Staff
+                    </MenuLink>
+                    <MenuLink to="/admin/deadlines" onNavigate={closeDrawer}>
+                      Deadlines
+                    </MenuLink>
+                    <MenuLink to="/admin/reports" onNavigate={closeDrawer}>
+                      Reports
+                    </MenuLink>
+                  </>
+                ) : (
+                  <MenuLink to="/home" end onNavigate={closeDrawer}>
+                    Dashboard
+                  </MenuLink>
+                )}
                 {hasOwnAppraisal ? (
                   <MenuLink to="/appraisal" onNavigate={closeDrawer}>
                     Self Appraisal

@@ -34,13 +34,11 @@ function phase(label, opens, closes, today) {
 
 export function getPhases(deadlines, today = todayIST()) {
   const d = deadlines || {};
-  const review = phase("HOD & Principal Review", d.reviewOpens, d.reviewCloses, today);
   return {
     goalSetting: phase("Goal Setting", d.goalSettingOpens, d.goalSettingCloses, today),
     achievement: phase("Goal Achievement", d.achievementOpens, d.achievementCloses, today),
-    review, // drives locking; HOD and Principal currently share one review window
-    hodReview: { ...review, label: "HOD Review" },
-    principalReview: { ...review, label: "Principal Review" }
+    hodReview: phase("HOD Review", d.hodReviewOpens, d.hodReviewCloses, today),
+    principalReview: phase("Principal Review", d.principalReviewOpens, d.principalReviewCloses, today)
   };
 }
 
@@ -64,10 +62,10 @@ export function getAccess(viewerRole, isSelf, phases) {
     achievement: gate(ownerEdit, phases.achievement, "Entered by the faculty member"),
     hodScore: gate(
       viewerRole === "hod" && !isSelf,
-      phases.review,
+      phases.hodReview,
       hodIsSelf ? "Not applicable to your own appraisal" : "Entered by the HOD"
     ),
-    principalScore: gate(viewerRole === "principal", phases.review, "Entered by the Principal")
+    principalScore: gate(viewerRole === "principal", phases.principalReview, "Entered by the Principal")
   };
 }
 

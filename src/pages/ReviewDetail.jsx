@@ -4,7 +4,7 @@ import AppraisalWorkspace from "../components/AppraisalWorkspace";
 import PageLoader from "../components/PageLoader";
 import { Api } from "../lib/api";
 
-export default function ReviewDetail() {
+export default function ReviewDetail({ admin = false }) {
   const { userId } = useParams();
   const [subject, setSubject] = useState(null);
   const [error, setError] = useState("");
@@ -27,8 +27,8 @@ export default function ReviewDetail() {
     <AppraisalWorkspace
       key={subject.userId}
       subject={subject}
-      basePath={`/review/${userId}`}
-      backLink={{ to: "/review", label: "All faculty" }}
+      basePath={admin ? `/admin/view/${userId}` : `/review/${userId}`}
+      backLink={admin ? { to: "/admin/staff", label: "All staff" } : { to: "/review", label: "All faculty" }}
     />
   );
 }

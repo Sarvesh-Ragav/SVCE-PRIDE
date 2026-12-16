@@ -55,7 +55,7 @@ export default function ReviewList() {
       <h1 className="page-title">Faculty Reviews</h1>
       <p className="workspace-meta">
         {scope} · {faculty.length} faculty member{faculty.length === 1 ? "" : "s"} · Review window:{" "}
-        {phases.review.hint}
+        {(employee.role === "hod" ? phases.hodReview : phases.principalReview).hint}
       </p>
 
       {faculty.length === 0 ? (

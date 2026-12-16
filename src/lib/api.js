@@ -131,7 +131,7 @@ export const Api = {
     const { data, error } = await supabase
       .from("deadlines")
       .select(
-        "goal_setting_opens, goal_setting_closes, achievement_opens, achievement_closes, review_opens, review_closes"
+        "goal_setting_opens, goal_setting_closes, achievement_opens, achievement_closes, hod_review_opens, hod_review_closes, principal_review_opens, principal_review_closes"
       )
       .eq("academic_year", YEAR)
       .maybeSingle();
@@ -142,9 +142,77 @@ export const Api = {
       goalSettingCloses: data.goal_setting_closes,
       achievementOpens: data.achievement_opens,
       achievementCloses: data.achievement_closes,
-      reviewOpens: data.review_opens,
-      reviewCloses: data.review_closes
+      hodReviewOpens: data.hod_review_opens,
+      hodReviewCloses: data.hod_review_closes,
+      principalReviewOpens: data.principal_review_opens,
+      principalReviewCloses: data.principal_review_closes
     };
+  },
+
+  /** HR only: replace all four windows at once. */
+  async saveDeadlines(d) {
+    const { data, error } = await supabase
+      .from("deadlines")
+      .update({
+        goal_setting_opens: d.goalSettingOpens,
+        goal_setting_closes: d.goalSettingCloses,
+        achievement_opens: d.achievementOpens,
+        achievement_closes: d.achievementCloses,
+        hod_review_opens: d.hodReviewOpens,
+        hod_review_closes: d.hodReviewCloses,
+        principal_review_opens: d.principalReviewOpens,
+        principal_review_closes: d.principalReviewCloses
+      })
+      .eq("academic_year", YEAR)
+      .select("academic_year");
+    if (error) throw apiError("Unable to save deadlines.", error);
+    // A write that row-level security refuses comes back as zero rows, not as an error.
+    if (!data?.length) throw new Error("Deadlines were not saved. Only HR can change them.");
+  },
+
+  /** HR only: everyone's profile, entries and attachment index for the admin dashboard and reports. */
+  async adminLoad() {
+    const pageAll = async (table, columns, build = (q) => q) => {
+      const rows = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await build(supabase.from(table).select(columns)).range(from, from + 999);
+        if (error) throw apiError("Unable to load data.", error);
+        rows.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      return rows;
+    };
+    const [profiles, entries, attachments] = await Promise.all([
+      pageAll(
+        "staff_profiles",
+        "id, staff_id, name, designation, department, email, mobile, date_of_joining, role, reports_to",
+        (q) => q.order("name")
+      ),
+      pageAll(
+        "appraisal_entries",
+        "user_id, item_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score, updated_at",
+        (q) => q.eq("academic_year", YEAR).order("user_id").order("item_id")
+      ),
+      pageAll("appraisal_attachments", "id, user_id, item_id, file_name, file_size", (q) =>
+        q.eq("academic_year", YEAR).order("id")
+      )
+    ]);
+    return { profiles, entries, attachments };
+  },
+
+  /** HR only: edit a staff record (name, designation, department, contact, role, reporting line). */
+  async updateStaff(id, f) {
+    const { error } = await supabase.rpc("hr_update_staff", {
+      p_id: id,
+      p_name: f.name,
+      p_designation: f.designation,
+      p_department: f.department,
+      p_mobile: f.mobile,
+      p_date_of_joining: f.dateOfJoining || null,
+      p_role: f.role,
+      p_reports_to: f.reportsTo || null
+    });
+    if (error) throw apiError("Unable to update staff record.", error);
   },
 
   /** All item entries for one staff member, keyed by item id. */

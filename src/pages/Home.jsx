@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Api, emptyEntries } from "../lib/api";
 import { CONFIG, GUIDELINES_FILE } from "../lib/config";
@@ -281,6 +281,7 @@ function ReviewerHome({ employee }) {
 
 export default function Home() {
   const { employee } = useAuth();
+  if (employee.role === "hr") return <Navigate to="/admin" replace />;
   return employee.role === "staff" ? (
     <StaffHome employee={employee} />
   ) : (

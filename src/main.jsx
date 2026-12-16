@@ -5,6 +5,7 @@ import App from "./App";
 import "./styles/app.css";
 import "./styles/react.css";
 import "./styles/appraisal.css";
+import "./styles/admin.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
