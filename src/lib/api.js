@@ -1,7 +1,9 @@
-import { CONFIG, ITEM_IDS } from "./config";
+import { CONFIG } from "./config";
+import { buildForm, emptyEntries } from "./form";
 import { supabase } from "./supabase";
 
 const BUCKET = "appraisal-files";
+let limitsPromise = null;
 const YEAR = CONFIG.academicYear;
 const YEAR_SLUG = YEAR.replace("–", "-");
 
@@ -64,16 +66,6 @@ function toEntry(row) {
     hodScore: text(row.hod_score),
     principalScore: text(row.principal_score)
   };
-}
-
-export function emptyEntry() {
-  return { goalSetting: "", goalAchievement: "", achievementText: "", hodScore: "", principalScore: "" };
-}
-
-export function emptyEntries() {
-  const entries = {};
-  for (const id of ITEM_IDS) entries[id] = emptyEntry();
-  return entries;
 }
 
 const toNumber = (value) => {
@@ -182,7 +174,7 @@ export const Api = {
       }
       return rows;
     };
-    const [profiles, entries, attachments] = await Promise.all([
+    const [profiles, entries, attachments, limits] = await Promise.all([
       pageAll(
         "staff_profiles",
         "id, staff_id, name, designation, department, email, mobile, date_of_joining, role, reports_to",
@@ -195,9 +187,10 @@ export const Api = {
       ),
       pageAll("appraisal_attachments", "id, user_id, item_id, file_name, file_size", (q) =>
         q.eq("academic_year", YEAR).order("id")
-      )
+      ),
+      Api.getKraLimits()
     ]);
-    return { profiles, entries, attachments };
+    return { profiles, entries, attachments, limits };
   },
 
   /** HR only: edit a staff record (name, designation, department, contact, role, reporting line). */
@@ -215,15 +208,40 @@ export const Api = {
     if (error) throw apiError("Unable to update staff record.", error);
   },
 
+  /** Every appraisal line and its limits (from the guidelines workbook), loaded once per session. */
+  getKraLimits() {
+    if (!limitsPromise) {
+      limitsPromise = (async () => {
+        const { data, error } = await supabase
+          .from("kra_limits")
+          .select("designation, item_id, sno, head, head_order, kra, target, area, max_score")
+          .order("designation")
+          .order("head_order")
+          .order("sno");
+        if (error) throw apiError("Unable to load the appraisal form.", error);
+        return data || [];
+      })().catch((err) => {
+        limitsPromise = null;
+        throw err;
+      });
+    }
+    return limitsPromise;
+  },
+
+  /** The appraisal form (heads, lines, targets and maximum scores) for a designation. */
+  async getForm(designation) {
+    return buildForm(designation, await Api.getKraLimits());
+  },
+
   /** All item entries for one staff member, keyed by item id. */
-  async getEntries(userId) {
+  async getEntries(userId, form) {
     const { data, error } = await supabase
       .from("appraisal_entries")
       .select("item_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score")
       .eq("user_id", userId)
       .eq("academic_year", YEAR);
     if (error) throw apiError("Unable to load appraisal.", error);
-    const entries = emptyEntries();
+    const entries = emptyEntries(form);
     for (const row of data || []) {
       if (entries[row.item_id]) entries[row.item_id] = toEntry(row);
     }
@@ -335,7 +353,7 @@ export const Api = {
   /** People who report to the signed-in HOD (their team) or Principal (all staff and HODs), with progress. */
   async listReviewees() {
     const me = await currentUserId();
-    const [profiles, entries] = await Promise.all([
+    const [profiles, entries, limits] = await Promise.all([
       supabase
         .from("staff_profiles")
         .select("id, staff_id, name, designation, department")
@@ -345,7 +363,8 @@ export const Api = {
       supabase
         .from("appraisal_entries")
         .select("user_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score")
-        .eq("academic_year", YEAR)
+        .eq("academic_year", YEAR),
+      Api.getKraLimits()
     ]);
     if (profiles.error) throw apiError("Unable to load faculty.", profiles.error);
     if (entries.error) throw apiError("Unable to load faculty progress.", entries.error);
@@ -365,7 +384,7 @@ export const Api = {
       name: p.name,
       designation: p.designation,
       department: p.department,
-      totalItems: ITEM_IDS.length,
+      totalItems: limits.filter((row) => row.designation === p.designation).length,
       ...(stats.get(p.id) || { goals: 0, achievements: 0, hod: 0, principal: 0 })
     }));
   },

@@ -187,7 +187,7 @@ export default function ItemTable({
   }
 
   function handleKeyDown(event, field) {
-    if (["-", "+", "e", "E"].includes(event.key)) {
+    if (["-", "+", "e", "E"].includes(event.key) || (field === "goalSetting" && event.key === ".")) {
       event.preventDefault();
       return;
     }
@@ -239,7 +239,12 @@ export default function ItemTable({
             <div className="it-row" role="row">
               <div className="it-desc" role="cell">
                 <span className="item-no">{row + 1}</span>
-                <span>{item.description}</span>
+                <span className="it-desc-text">
+                  <span>{item.description}</span>
+                  <small className="it-target">
+                    Target: {item.target} · Maximum {item.max}
+                  </small>
+                </span>
               </div>
 
               {columns.map((column) => (
@@ -250,16 +255,17 @@ export default function ItemTable({
                   </span>
                   <input
                     type="number"
-                    min="0"
-                    step="any"
-                    inputMode="decimal"
+                    min={column.key === "goalSetting" ? 1 : 0}
+                    max={item.max}
+                    step={column.key === "goalSetting" ? 1 : "any"}
+                    inputMode={column.key === "goalSetting" ? "numeric" : "decimal"}
                     data-item={item.id}
                     data-column={column.key}
                     data-row={row}
                     disabled={!column.access.editable}
                     value={entry[column.key]}
-                    placeholder={column.access.editable ? "0" : "—"}
-                    title={column.access.note}
+                    placeholder={column.access.editable ? `${column.key === "goalSetting" ? 1 : 0}–${item.max}` : "—"}
+                    title={invalid[item.id]?.[column.key] || column.access.note}
                     aria-label={`Item ${row + 1} ${column.label}`}
                     className={invalid[item.id]?.[column.key] ? "is-invalid" : undefined}
                     onChange={(event) => onChange(item.id, column.key, event.target.value)}
@@ -319,7 +325,7 @@ export default function ItemTable({
 
       <div className="it-foot" role="row">
         <span className="it-foot-label" role="cell">
-          Total
+          Total <small>(maximum {Calc.maxOf(category.items)})</small>
         </span>
         {columns.map((column) => (
           <output key={column.key} role="cell" aria-label={`${column.label} total`}>

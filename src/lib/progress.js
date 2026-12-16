@@ -1,5 +1,3 @@
-import { CATEGORIES } from "./config";
-
 export function hasValue(entry, field) {
   if (!entry) return false;
   if (field === "goalAchievement") {
@@ -22,14 +20,11 @@ export function categoryStatus(category, entries, field) {
   return { filled, total, state: filled === 0 ? "empty" : filled === total ? "done" : "partial" };
 }
 
-export function overallProgress(entries, field) {
+export function overallProgress(form, entries, field) {
   let filled = 0;
-  let total = 0;
-  for (const category of CATEGORIES) {
-    for (const item of category.items) {
-      total += 1;
-      if (hasValue(entries[item.id], field)) filled += 1;
-    }
+  const total = form.items.length;
+  for (const item of form.items) {
+    if (hasValue(entries[item.id], field)) filled += 1;
   }
   return { filled, total, percent: total ? Math.round((filled / total) * 100) : 0 };
 }

@@ -33,11 +33,11 @@ function stepFor(key, label, progress, phase, hintWhenIdle) {
 }
 
 /** Staff dashboard view-model, built from the real entries and phase windows. */
-export function buildStaffDashboard({ employee, phases, entries }) {
-  const goals = overallProgress(entries, "goalSetting");
-  const achievements = overallProgress(entries, "goalAchievement");
-  const hod = overallProgress(entries, "hodScore");
-  const principal = overallProgress(entries, "principalScore");
+export function buildStaffDashboard({ employee, phases, entries, form }) {
+  const goals = overallProgress(form, entries, "goalSetting");
+  const achievements = overallProgress(form, entries, "goalAchievement");
+  const hod = overallProgress(form, entries, "hodScore");
+  const principal = overallProgress(form, entries, "principalScore");
   const review = {
     filled: hod.filled + principal.filled,
     total: hod.total + principal.total,

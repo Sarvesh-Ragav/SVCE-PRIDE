@@ -1,4 +1,6 @@
-import { CATEGORIES, COLUMNS, CONFIG } from "./config";
+import { AREAS, COLUMNS } from "./config";
+
+const LABEL = Object.fromEntries(COLUMNS.map((column) => [column.key, column.label]));
 
 export const Calc = {
   parseScore(raw) {
@@ -9,30 +11,66 @@ export const Calc = {
     return Number.isFinite(value) && value >= 0 ? value : null;
   },
 
+  /** Lowest value a column accepts: Goal Setting starts at 1, the other scores at 0. */
+  minFor(field) {
+    return field === "goalSetting" ? 1 : 0;
+  },
+
+  /**
+   * Checks one typed value against the line's maximum. Returns an error message, or "" when the
+   * value is fine. A blank box is allowed (it just means "not entered yet").
+   */
+  checkScore(field, raw, max) {
+    const text = raw == null ? "" : String(raw).trim();
+    if (text === "") return "";
+    if (field === "goalSetting") {
+      const whole = /^\d+$/.test(text) ? Number(text) : NaN;
+      if (!(whole >= 1 && whole <= max)) return `${LABEL[field]} must be a whole number from 1 to ${max}.`;
+      return "";
+    }
+    const value = Calc.parseScore(text);
+    if (value === null || value > max) return `${LABEL[field]} must be a number from 0 to ${max}.`;
+    return "";
+  },
+
   sum(values) {
     let total = 0;
     for (const value of values) total += Calc.parseScore(value) || 0;
     return Math.round(total * 10000) / 10000;
   },
 
-  categoryTotals(category, entries) {
+  /** Total per column over any list of items. */
+  itemTotals(items, entries) {
     const totals = {};
     for (const column of COLUMNS) {
-      totals[column.key] = Calc.sum(
-        category.items.map((item) => (entries[item.id] || {})[column.key])
-      );
+      totals[column.key] = Calc.sum(items.map((item) => (entries[item.id] || {})[column.key]));
     }
     return totals;
   },
 
-  finalTotals(entries) {
-    const totals = {};
-    for (const column of COLUMNS) {
-      totals[column.key] = Calc.sum(
-        CATEGORIES.map((category) => Calc.categoryTotals(category, entries)[column.key])
+  categoryTotals(category, entries) {
+    return Calc.itemTotals(category.items, entries);
+  },
+
+  finalTotals(form, entries) {
+    return Calc.itemTotals(form.items, entries);
+  },
+
+  /** Totals for Teaching, Research and Admin lines. */
+  areaTotals(form, entries) {
+    const result = {};
+    for (const area of AREAS) {
+      result[area.key] = Calc.itemTotals(
+        form.items.filter((item) => item.area === area.key),
+        entries
       );
     }
-    return totals;
+    return result;
+  },
+
+  /** Sum of the maximum scores of some items. */
+  maxOf(items) {
+    return items.reduce((sum, item) => sum + item.max, 0);
   },
 
   nextField(ids, columnKeys, id, column, step) {
@@ -52,28 +90,5 @@ export const Calc = {
       minimumFractionDigits: 2,
       maximumFractionDigits: 4
     });
-  },
-
-  buildSubmission(employee, entries, submittedAt) {
-    return {
-      academicYear: CONFIG.academicYear,
-      submittedAt,
-      employee,
-      categories: CATEGORIES.map((category) => ({
-        code: category.code,
-        name: category.name,
-        weightage: category.weightage,
-        items: category.items.map((item) => {
-          const entry = entries[item.id] || {};
-          const row = { id: item.id, description: item.description };
-          for (const column of COLUMNS) {
-            row[column.key] = Calc.parseScore(entry[column.key]) || 0;
-          }
-          return row;
-        }),
-        totals: Calc.categoryTotals(category, entries)
-      })),
-      finalTotals: Calc.finalTotals(entries)
-    };
   }
 };

@@ -1,10 +1,9 @@
 import { useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
-import { CATEGORIES } from "../lib/config";
 import CheckIcon from "./CheckIcon";
 import { categoryStatus } from "../lib/progress";
 
-export default function CategoryTimeline({ basePath, entries, field, active }) {
+export default function CategoryTimeline({ categories, basePath, entries, field, active }) {
   const listRef = useRef(null);
 
   useEffect(() => {
@@ -15,7 +14,7 @@ export default function CategoryTimeline({ basePath, entries, field, active }) {
   return (
     <nav className="cat-timeline" aria-label="Appraisal categories">
       <ol ref={listRef}>
-        {CATEGORIES.map((category) => {
+        {categories.map((category) => {
           const status = categoryStatus(category, entries, field);
           return (
             <li key={category.code} className={`cat-step is-${status.state}`}>

@@ -2,10 +2,11 @@ import { motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Api, FILE_LIMITS, emptyEntries } from "../lib/api";
+import { Api, FILE_LIMITS } from "../lib/api";
+import { emptyEntries } from "../lib/form";
 import { Calc } from "../lib/calc";
 import { registerFlusher } from "../lib/pendingSaves";
-import { CATEGORIES, COLUMNS } from "../lib/config";
+import { AREAS, COLUMNS } from "../lib/config";
 import { editableFields, formatDate, getAccess, getPhases } from "../lib/phases";
 import { focusField, overallProgress } from "../lib/progress";
 import CategoryTimeline from "./CategoryTimeline";
@@ -28,8 +29,9 @@ function PhaseStrip({ phases }) {
   );
 }
 
-function SummaryView({ subject, entries }) {
-  const finals = Calc.finalTotals(entries);
+function SummaryView({ subject, entries, form }) {
+  const finals = Calc.finalTotals(form, entries);
+  const areas = Calc.areaTotals(form, entries);
   return (
     <>
       <section className="panel" aria-labelledby="employee-heading">
@@ -74,13 +76,14 @@ function SummaryView({ subject, entries }) {
 
       <section className="panel" aria-labelledby="totals-heading">
         <h2 id="totals-heading" className="section-title">
-          Totals
+          Score by head
         </h2>
         <div className="table-scroll">
           <table className="summary-table">
             <thead>
               <tr>
-                <th scope="col">Area</th>
+                <th scope="col">Head</th>
+                <th scope="col">Maximum</th>
                 {COLUMNS.map((column) => (
                   <th scope="col" key={column.key}>
                     {column.label}
@@ -89,13 +92,12 @@ function SummaryView({ subject, entries }) {
               </tr>
             </thead>
             <tbody>
-              {CATEGORIES.map((category) => {
+              {form.categories.map((category) => {
                 const totals = Calc.categoryTotals(category, entries);
                 return (
                   <tr key={category.code}>
-                    <th scope="row">
-                      {category.name}
-                    </th>
+                    <th scope="row">{category.name}</th>
+                    <td>{Calc.maxOf(category.items)}</td>
                     {COLUMNS.map((column) => (
                       <td key={column.key}>{Calc.format(totals[column.key])}</td>
                     ))}
@@ -105,7 +107,49 @@ function SummaryView({ subject, entries }) {
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row">Final Cumulative Total</th>
+                <th scope="row">Total</th>
+                <td>{form.total}</td>
+                {COLUMNS.map((column) => (
+                  <td key={column.key}>{Calc.format(finals[column.key])}</td>
+                ))}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel" aria-labelledby="areas-heading">
+        <h2 id="areas-heading" className="section-title">
+          Score by area
+        </h2>
+        <div className="table-scroll">
+          <table className="summary-table">
+            <thead>
+              <tr>
+                <th scope="col">Area</th>
+                <th scope="col">Maximum</th>
+                {COLUMNS.map((column) => (
+                  <th scope="col" key={column.key}>
+                    {column.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {AREAS.map((area) => (
+                <tr key={area.key}>
+                  <th scope="row">{area.label}</th>
+                  <td>{Calc.maxOf(form.items.filter((item) => item.area === area.key))}</td>
+                  {COLUMNS.map((column) => (
+                    <td key={column.key}>{Calc.format(areas[area.key][column.key])}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td>{form.total}</td>
                 {COLUMNS.map((column) => (
                   <td key={column.key}>{Calc.format(finals[column.key])}</td>
                 ))}
@@ -130,9 +174,10 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
   const isSelf = subject.userId === viewer.userId;
 
   const [phases, setPhases] = useState(null);
-  const [entries, setEntries] = useState(emptyEntries);
+  const [form, setForm] = useState(null);
+  const [entries, setEntries] = useState({});
   const [attachments, setAttachments] = useState({});
-  const savedRef = useRef(emptyEntries());
+  const savedRef = useRef({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [invalid, setInvalid] = useState({});
@@ -144,10 +189,12 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([Api.getDeadlines(), Api.getEntries(subject.userId), Api.listAttachments(subject.userId)])
-      .then(([deadlines, loaded, files]) => {
+    Promise.all([Api.getDeadlines(), Api.getForm(subject.designation), Api.listAttachments(subject.userId)])
+      .then(async ([deadlines, loadedForm, files]) => {
+        const loaded = await Api.getEntries(subject.userId, loadedForm);
         if (!active) return;
         setPhases(getPhases(deadlines));
+        setForm(loadedForm);
         setEntries(loaded);
         savedRef.current = loaded;
         setAttachments(files);
@@ -157,7 +204,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
     return () => {
       active = false;
     };
-  }, [subject.userId]);
+  }, [subject.userId, subject.designation]);
 
   const access = useMemo(
     () => (phases ? getAccess(viewerRole, isSelf, phases) : null),
@@ -184,32 +231,36 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirtyIds.length]);
 
+  // Everything that reaches the database goes through persist(): writes are queued one after another,
+  // and only items whose numbers are valid are sent (empty boxes are fine, so partial work is kept).
+  const latest = useRef({ entries, fields, subject, form });
+  latest.current = { entries, fields, subject, form };
+  const queue = useRef(Promise.resolve());
+
+  /** Error text for one typed value against the line's maximum, or "" when it is fine. */
+  const problem = (frm, itemId, field, value) => {
+    const item = frm?.itemById.get(itemId);
+    return item ? Calc.checkScore(field, value, item.max) : "";
+  };
+
   const handleChange = useCallback((itemId, field, value) => {
     setEntries((prev) => ({ ...prev, [itemId]: { ...prev[itemId], [field]: value } }));
     if (NUMERIC_FIELDS.includes(field)) {
-      setInvalid((prev) => ({
-        ...prev,
-        [itemId]: { ...prev[itemId], [field]: Calc.parseScore(value) === null }
-      }));
+      const message = problem(latest.current.form, itemId, field, value);
+      setInvalid((prev) => ({ ...prev, [itemId]: { ...prev[itemId], [field]: message } }));
     }
     setMessage(null);
   }, []);
 
-  // Everything that reaches the database goes through persist(): writes are queued one after another,
-  // and only items whose numbers are valid are sent (empty boxes are fine, so partial work is kept).
-  const latest = useRef({ entries, fields, subject });
-  latest.current = { entries, fields, subject };
-  const queue = useRef(Promise.resolve());
-
   const persist = useCallback(() => {
     const run = async () => {
-      const { entries: current, fields: editable, subject: who } = latest.current;
+      const { entries: current, fields: editable, subject: who, form: frm } = latest.current;
       if (!editable.length) return true;
       const dirty = Object.keys(current).filter((id) =>
         editable.some((field) => current[id][field] !== savedRef.current[id]?.[field])
       );
       const ready = dirty.filter((id) =>
-        NUMERIC_FIELDS.every((field) => !editable.includes(field) || Calc.parseScore(current[id][field]) !== null)
+        NUMERIC_FIELDS.every((field) => !editable.includes(field) || problem(frm, id, field, current[id][field]) === "")
       );
       if (!ready.length) return dirty.length === 0;
       setSaving(true);
@@ -231,8 +282,12 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
   async function save() {
     for (const id of dirtyIds) {
       for (const field of NUMERIC_FIELDS) {
-        if (fields.includes(field) && Calc.parseScore(entries[id][field]) === null) {
-          setMessage({ tone: "error", text: "Enter only numbers that are zero or more in the highlighted fields." });
+        const text = fields.includes(field) ? problem(form, id, field, entries[id][field]) : "";
+        if (text) {
+          const head = form.categories.find((c) => c.items.some((item) => item.id === id));
+          const row = head.items.findIndex((item) => item.id === id) + 1;
+          setMessage({ tone: "error", text: `${head.name}, item ${row}: ${text}` });
+          setInvalid((prev) => ({ ...prev, [id]: { ...prev[id], [field]: text } }));
           document.querySelector(`input[data-item="${id}"][data-column="${field}"]`)?.focus();
           return false;
         }
@@ -334,19 +389,26 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
     }
   }
 
-  const category = CATEGORIES.find((c) => c.code === cat);
   const isSummary = cat === "summary";
 
   if (!cat) return <Navigate to={`${basePath}/A`} replace />;
-  if (!category && !isSummary) return <Navigate to={`${basePath}/A`} replace />;
   if (loading) return <PageLoader label="Loading appraisal" />;
   if (loadError) return <p className="form-error">{loadError}</p>;
+  if (!form || form.items.length === 0) {
+    return (
+      <p className="form-error">
+        No appraisal form is set up for the designation "{subject.designation || "none"}". Please contact HR.
+      </p>
+    );
+  }
+  const category = form.categories.find((c) => c.code === cat);
+  if (!category && !isSummary) return <Navigate to={`${basePath}/A`} replace />;
 
   const field = focusField(viewerRole, isSelf, phases);
-  const progress = overallProgress(entries, field);
-  const index = category ? CATEGORIES.indexOf(category) : CATEGORIES.length;
-  const prevCode = index > 0 ? CATEGORIES[index - 1].code : null;
-  const nextCode = isSummary ? null : index < CATEGORIES.length - 1 ? CATEGORIES[index + 1].code : "summary";
+  const progress = overallProgress(form, entries, field);
+  const index = category ? form.categories.indexOf(category) : form.categories.length;
+  const prevCode = index > 0 ? form.categories[index - 1].code : null;
+  const nextCode = isSummary ? null : index < form.categories.length - 1 ? form.categories[index + 1].code : "summary";
   const canEdit = fields.length > 0;
   const heading = isSelf ? "Staff Appraisal" : `Appraisal · ${subject.name}`;
 
@@ -371,7 +433,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
       </p>
 
       <PhaseStrip phases={phases} />
-      <CategoryTimeline basePath={basePath} entries={entries} field={field} active={cat} />
+      <CategoryTimeline categories={form.categories} basePath={basePath} entries={entries} field={field} active={cat} />
       <p className="progress-note">
         {progress.filled} of {progress.total} items completed in{" "}
         {field === "goalSetting"
@@ -390,7 +452,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
         transition={{ duration: 0.25 }}
       >
         {isSummary ? (
-          <SummaryView subject={subject} entries={entries} />
+          <SummaryView subject={subject} entries={entries} form={form} />
         ) : (
           <section className="panel category" data-category={category.code}>
             <div className="category-head">

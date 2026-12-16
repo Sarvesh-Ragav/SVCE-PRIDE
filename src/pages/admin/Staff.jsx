@@ -2,16 +2,17 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Modal from "../../components/Modal";
 import { Api } from "../../lib/api";
-import { measureState, ROLE_LABEL, TOTAL_ITEMS } from "../../lib/reports";
+import { DESIGNATIONS } from "../../lib/config";
+import { measureState, ROLE_LABEL } from "../../lib/reports";
 
 const ROLE_CHOICES = ["staff", "hod", "principal"];
 
-function Progress({ count, applicable = true }) {
-  const state = measureState(count, applicable);
+function Progress({ count, total, applicable = true }) {
+  const state = measureState(count, total, applicable);
   if (state === "na") return <span className="admin-dim">–</span>;
   return (
     <span className={`admin-progress is-${state}`}>
-      {count}/{TOTAL_ITEMS}
+      {count}/{total}
     </span>
   );
 }
@@ -57,7 +58,18 @@ function EditStaff({ person, people, onClose, onSaved }) {
       <div className="admin-form-grid">
         <div className="field">
           <label htmlFor="e-designation">Designation</label>
-          <input id="e-designation" type="text" value={form.designation} onChange={set("designation")} />
+          {form.role === "principal" ? (
+            <input id="e-designation" type="text" value={form.designation} onChange={set("designation")} />
+          ) : (
+            <select id="e-designation" className="admin-input" value={form.designation} onChange={set("designation")} required>
+              <option value="">Select designation</option>
+              {DESIGNATIONS.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <div className="field">
           <label htmlFor="e-department">Department</label>
@@ -93,6 +105,11 @@ function EditStaff({ person, people, onClose, onSaved }) {
           </select>
         </div>
       </div>
+      {form.role !== "principal" ? (
+        <p className="admin-form-id">
+          The designation decides which appraisal form the person fills in and the highest score allowed on each line.
+        </p>
+      ) : null}
       {error ? <p className="form-error">{error}</p> : null}
       <div className="modal-actions">
         <button type="button" className="btn btn-outline" onClick={onClose} disabled={saving}>
@@ -189,16 +206,16 @@ export default function Staff({ people, onChanged }) {
                 {p.appraised ? (
                   <>
                     <td>
-                      <Progress count={p.counts.goals} />
+                      <Progress count={p.counts.goals} total={p.totalItems} />
                     </td>
                     <td>
-                      <Progress count={p.counts.achievements} />
+                      <Progress count={p.counts.achievements} total={p.totalItems} />
                     </td>
                     <td>
-                      <Progress count={p.counts.hod} applicable={p.hodApplies} />
+                      <Progress count={p.counts.hod} total={p.totalItems} applicable={p.hodApplies} />
                     </td>
                     <td>
-                      <Progress count={p.counts.principal} />
+                      <Progress count={p.counts.principal} total={p.totalItems} />
                     </td>
                   </>
                 ) : (

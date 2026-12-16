@@ -1,5 +1,5 @@
 import { COLUMNS } from "../../lib/config";
-import { areaAverages, departmentAverages, stageProgress } from "../../lib/reports";
+import { areaAverages, departmentAverages, headAverages, stageProgress } from "../../lib/reports";
 
 const number = (value) => value.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
@@ -145,9 +145,16 @@ export default function Charts({ people }) {
         <ProgressBars rows={stageProgress(people)} />
       </section>
 
+      <section className="panel chart-card chart-wide" aria-label="Average score by head">
+        <h3 className="chart-title">Average score by head</h3>
+        <p className="chart-note">Average points per head, over the people who have entered scores for that stage.</p>
+        <Legend />
+        <GroupedBars groups={headAverages(people)} unit="points" />
+      </section>
+
       <section className="panel chart-card chart-wide" aria-label="Average score by area">
         <h3 className="chart-title">Average score by area</h3>
-        <p className="chart-note">Average points per area, over the people who have entered scores for that stage.</p>
+        <p className="chart-note">Teaching, Research and Admin points, over the people who have entered scores for that stage.</p>
         <Legend />
         <GroupedBars groups={areaAverages(people)} unit="points" />
       </section>

@@ -2,7 +2,8 @@ import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Api, emptyEntries } from "../lib/api";
+import { Api } from "../lib/api";
+import { buildForm, emptyEntries } from "../lib/form";
 import { CONFIG, GUIDELINES_FILE } from "../lib/config";
 import { buildReviewerDashboard, buildStaffDashboard } from "../lib/dashboard";
 import { formatDate, getPhases } from "../lib/phases";
@@ -76,16 +77,19 @@ function DeadlinesCard({ rows, error }) {
 
 function StaffHome({ employee }) {
   const [phases, setPhases] = useState(() => getPhases(null));
-  const [entries, setEntries] = useState(emptyEntries);
+  const [form, setForm] = useState(() => buildForm(employee.designation, []));
+  const [entries, setEntries] = useState(() => emptyEntries(null));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    Promise.all([Api.getDeadlines(), Api.getEntries(employee.userId)])
-      .then(([deadlines, loaded]) => {
+    Promise.all([Api.getDeadlines(), Api.getForm(employee.designation)])
+      .then(async ([deadlines, loadedForm]) => {
+        const loaded = await Api.getEntries(employee.userId, loadedForm);
         if (!active) return;
         setPhases(getPhases(deadlines));
+        setForm(loadedForm);
         setEntries(loaded);
       })
       .catch((err) => active && setError(err.message || "Unable to load dashboard."))
@@ -93,11 +97,11 @@ function StaffHome({ employee }) {
     return () => {
       active = false;
     };
-  }, [employee.userId]);
+  }, [employee.userId, employee.designation]);
 
   const dash = useMemo(
-    () => buildStaffDashboard({ employee, phases, entries }),
-    [employee, phases, entries]
+    () => buildStaffDashboard({ employee, phases, entries, form }),
+    [employee, phases, entries, form]
   );
 
   return (
