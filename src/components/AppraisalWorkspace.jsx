@@ -72,13 +72,13 @@ function SummaryView({ subject, entries }) {
 
       <section className="panel" aria-labelledby="totals-heading">
         <h2 id="totals-heading" className="section-title">
-          Totals by Category
+          Totals
         </h2>
         <div className="table-scroll">
           <table className="summary-table">
             <thead>
               <tr>
-                <th scope="col">Category</th>
+                <th scope="col">Area</th>
                 {COLUMNS.map((column) => (
                   <th scope="col" key={column.key}>
                     {column.label}
@@ -329,7 +329,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
           <section className="panel category" data-category={category.code}>
             <div className="category-head">
               <h2 className="category-name">
-                Category {category.code} – {category.name}
+                {category.code} – {category.name}
               </h2>
               <p className="category-weight">
                 Weightage: <strong>{category.weightage}%</strong>
