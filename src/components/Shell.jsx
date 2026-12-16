@@ -8,6 +8,7 @@ import PageLoader from "./PageLoader";
 const prefetchRoute = {
   "/home": () => import("../pages/Home.jsx"),
   "/appraisal": () => import("../pages/Appraisal.jsx"),
+  "/review": () => import("../pages/ReviewList.jsx"),
   "/reports": () => import("../pages/Reports.jsx")
 };
 
@@ -86,9 +87,15 @@ export default function Shell() {
   }
 
   const closeDrawer = () => setDrawerOpen(false);
-  const shortRole = employee.designation.includes("Head")
-    ? `HOD · ${employee.department}`
-    : `${employee.designation} · ${employee.department}`;
+  const isStaff = employee.role === "staff";
+  const shortRole =
+    employee.role === "hod"
+      ? `HOD · ${employee.department}`
+      : employee.role === "principal"
+        ? "Principal"
+        : `${employee.designation} · ${employee.department}`;
+  // Keep one page instance per section so per-category screens share unsaved edits.
+  const sectionKey = location.pathname.split("/")[1] || "home";
 
   return (
     <div className="app-shell">
@@ -167,12 +174,20 @@ export default function Shell() {
                 <MenuLink to="/home" end onNavigate={closeDrawer}>
                   Dashboard
                 </MenuLink>
-                <MenuLink to="/appraisal" onNavigate={closeDrawer}>
-                  Self Appraisal
-                </MenuLink>
-                <MenuLink to="/reports" onNavigate={closeDrawer}>
-                  Past Reports
-                </MenuLink>
+                {isStaff ? (
+                  <>
+                    <MenuLink to="/appraisal" onNavigate={closeDrawer}>
+                      Self Appraisal
+                    </MenuLink>
+                    <MenuLink to="/reports" onNavigate={closeDrawer}>
+                      Past Reports
+                    </MenuLink>
+                  </>
+                ) : (
+                  <MenuLink to="/review" onNavigate={closeDrawer}>
+                    Faculty Reviews
+                  </MenuLink>
+                )}
                 <button
                   type="button"
                   className="drawer-link"
@@ -197,7 +212,7 @@ export default function Shell() {
 
       <AnimatePresence mode="wait">
         <motion.main
-          key={location.pathname}
+          key={sectionKey}
           className="container main"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -220,12 +235,15 @@ export default function Shell() {
         }
       >
         <ol className="guidelines-list">
-          <li>Enter proposed values under Goal Setting.</li>
-          <li>Enter achieved values under Goal Achievement.</li>
-          <li>HOD Score is entered by the Head of Department.</li>
-          <li>Principal Score is entered by the Principal.</li>
-          <li>Category and final totals are calculated separately for each column.</li>
-          <li>Review all entries before submitting.</li>
+          <li>Each category has its own screen. Use the timeline at the top to move between them.</li>
+          <li>Goal Setting is entered during the goal-setting window (December).</li>
+          <li>
+            Goal Achievement opens in May: enter your achievement score, describe what you completed
+            and attach supporting documents.
+          </li>
+          <li>HOD Score and Principal Score are entered by the Head of Department and the Principal.</li>
+          <li>Locked fields show when they open. Category and final totals are calculated per column.</li>
+          <li>Use Save on each screen; unsaved changes are kept while you move between categories.</li>
         </ol>
       </Modal>
     </div>

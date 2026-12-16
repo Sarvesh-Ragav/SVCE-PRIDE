@@ -1,0 +1,394 @@
+import { motion } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { Api, emptyEntries } from "../lib/api";
+import { Calc } from "../lib/calc";
+import { CATEGORIES, COLUMNS } from "../lib/config";
+import { editableFields, getAccess, getPhases } from "../lib/phases";
+import { focusField, overallProgress } from "../lib/progress";
+import CategoryTimeline from "./CategoryTimeline";
+import ItemCard from "./ItemCard";
+import PageLoader from "./PageLoader";
+
+const NUMERIC_FIELDS = ["goalSetting", "goalAchievement", "hodScore", "principalScore"];
+
+function PhaseStrip({ phases }) {
+  return (
+    <ul className="phase-strip" aria-label="Appraisal windows">
+      {[phases.goalSetting, phases.achievement, phases.review].map((phase) => (
+        <li key={phase.label} className={`phase-chip is-${phase.state}`}>
+          <span className="phase-chip-label">{phase.label}</span>
+          <span className="phase-chip-hint">{phase.hint}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SummaryView({ subject, entries }) {
+  const finals = Calc.finalTotals(entries);
+  return (
+    <>
+      <section className="panel" aria-labelledby="employee-heading">
+        <h2 id="employee-heading" className="section-title">
+          Employee Details
+        </h2>
+        <dl className="employee-grid">
+          <div>
+            <dt>Employee Name</dt>
+            <dd>{subject.name}</dd>
+          </div>
+          <div>
+            <dt>Employee ID</dt>
+            <dd>{subject.id}</dd>
+          </div>
+          <div>
+            <dt>Designation</dt>
+            <dd>{subject.designation}</dd>
+          </div>
+          <div>
+            <dt>Department</dt>
+            <dd>{subject.department}</dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>{subject.email}</dd>
+          </div>
+          <div>
+            <dt>Academic Year</dt>
+            <dd>{subject.academicYear}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="panel" aria-labelledby="totals-heading">
+        <h2 id="totals-heading" className="section-title">
+          Totals by Category
+        </h2>
+        <div className="table-scroll">
+          <table className="summary-table">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                {COLUMNS.map((column) => (
+                  <th scope="col" key={column.key}>
+                    {column.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {CATEGORIES.map((category) => {
+                const totals = Calc.categoryTotals(category, entries);
+                return (
+                  <tr key={category.code}>
+                    <th scope="row">
+                      {category.code} – {category.name}
+                      <span className="summary-weight">Weightage {category.weightage}%</span>
+                    </th>
+                    {COLUMNS.map((column) => (
+                      <td key={column.key}>{Calc.format(totals[column.key])}</td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Final Cumulative Total</th>
+                {COLUMNS.map((column) => (
+                  <td key={column.key}>{Calc.format(finals[column.key])}</td>
+                ))}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </>
+  );
+}
+
+/**
+ * One staff member's appraisal, one category per screen.
+ * `viewerRole` decides which columns are editable and `basePath` where the timeline links go.
+ */
+export default function AppraisalWorkspace({ subject, basePath, backLink }) {
+  const { employee: viewer } = useAuth();
+  const { cat } = useParams();
+  const navigate = useNavigate();
+  const viewerRole = viewer.role;
+  const isSelf = subject.userId === viewer.userId;
+
+  const [phases, setPhases] = useState(null);
+  const [entries, setEntries] = useState(emptyEntries);
+  const [attachments, setAttachments] = useState({});
+  const savedRef = useRef(emptyEntries());
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [invalid, setInvalid] = useState({});
+  const [message, setMessage] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [uploadingItem, setUploadingItem] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([Api.getDeadlines(), Api.getEntries(subject.userId), Api.listAttachments(subject.userId)])
+      .then(([deadlines, loaded, files]) => {
+        if (!active) return;
+        setPhases(getPhases(deadlines));
+        setEntries(loaded);
+        savedRef.current = loaded;
+        setAttachments(files);
+      })
+      .catch((err) => active && setLoadError(err.message || "Unable to load appraisal."))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [subject.userId]);
+
+  const access = useMemo(
+    () => (phases ? getAccess(viewerRole, isSelf, phases) : null),
+    [phases, viewerRole, isSelf]
+  );
+  const fields = useMemo(() => (access ? editableFields(access) : []), [access]);
+
+  const dirtyIds = useMemo(
+    () =>
+      Object.keys(entries).filter((id) =>
+        fields.some((field) => entries[id][field] !== savedRef.current[id][field])
+      ),
+    // savedRef is mutated after saves together with entries, so entries is a sufficient dependency
+    [entries, fields]
+  );
+
+  useEffect(() => {
+    if (!dirtyIds.length) return undefined;
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirtyIds.length]);
+
+  const handleChange = useCallback((itemId, field, value) => {
+    setEntries((prev) => ({ ...prev, [itemId]: { ...prev[itemId], [field]: value } }));
+    if (NUMERIC_FIELDS.includes(field)) {
+      setInvalid((prev) => ({
+        ...prev,
+        [itemId]: { ...prev[itemId], [field]: Calc.parseScore(value) === null }
+      }));
+    }
+    setMessage(null);
+  }, []);
+
+  async function save() {
+    for (const id of dirtyIds) {
+      for (const field of NUMERIC_FIELDS) {
+        if (fields.includes(field) && Calc.parseScore(entries[id][field]) === null) {
+          setMessage({ tone: "error", text: "Enter only numbers that are zero or more in the highlighted fields." });
+          document.querySelector(`input[data-item="${id}"][data-column="${field}"]`)?.focus();
+          return false;
+        }
+      }
+    }
+    if (!dirtyIds.length) {
+      setMessage({ tone: "info", text: "No changes to save." });
+      return true;
+    }
+    setSaving(true);
+    try {
+      await Api.saveEntries(subject.userId, entries, dirtyIds, fields);
+      savedRef.current = { ...savedRef.current };
+      for (const id of dirtyIds) savedRef.current[id] = { ...entries[id] };
+      setEntries((prev) => ({ ...prev }));
+      setMessage({ tone: "success", text: `Saved ${dirtyIds.length} item${dirtyIds.length > 1 ? "s" : ""}.` });
+      return true;
+    } catch (err) {
+      setMessage({ tone: "error", text: err.message || "Unable to save." });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleUpload(itemId, files) {
+    setUploadingItem(itemId);
+    setMessage(null);
+    const added = [];
+    try {
+      for (const file of files) {
+        if ((attachments[itemId]?.length || 0) + added.length >= 5) {
+          throw new Error("You can attach at most 5 files per item.");
+        }
+        added.push(await Api.uploadAttachment(subject.userId, itemId, file));
+      }
+    } catch (err) {
+      setMessage({ tone: "error", text: err.message || "Unable to upload file." });
+    } finally {
+      if (added.length) setAttachments((prev) => ({ ...prev, [itemId]: [...(prev[itemId] || []), ...added] }));
+      setUploadingItem(null);
+    }
+  }
+
+  async function handleRemove(file) {
+    try {
+      await Api.deleteAttachment(file);
+      setAttachments((prev) => ({
+        ...prev,
+        [file.itemId]: (prev[file.itemId] || []).filter((f) => f.id !== file.id)
+      }));
+    } catch (err) {
+      setMessage({ tone: "error", text: err.message || "Unable to remove file." });
+    }
+  }
+
+  async function handleDownload(file) {
+    try {
+      const url = await Api.getAttachmentUrl(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = file.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      setMessage({ tone: "error", text: err.message || "Unable to open file." });
+    }
+  }
+
+  const category = CATEGORIES.find((c) => c.code === cat);
+  const isSummary = cat === "summary";
+
+  if (!cat) return <Navigate to={`${basePath}/A`} replace />;
+  if (!category && !isSummary) return <Navigate to={`${basePath}/A`} replace />;
+  if (loading) return <PageLoader label="Loading appraisal" />;
+  if (loadError) return <p className="form-error">{loadError}</p>;
+
+  const field = focusField(viewerRole, phases);
+  const progress = overallProgress(entries, field);
+  const index = category ? CATEGORIES.indexOf(category) : CATEGORIES.length;
+  const prevCode = index > 0 ? CATEGORIES[index - 1].code : null;
+  const nextCode = isSummary ? null : index < CATEGORIES.length - 1 ? CATEGORIES[index + 1].code : "summary";
+  const canEdit = fields.length > 0;
+  const totals = category ? Calc.categoryTotals(category, entries) : null;
+  const heading = isSelf ? "Staff Appraisal" : `Appraisal · ${subject.name}`;
+
+  async function saveAndGo(code) {
+    if (canEdit && dirtyIds.length && !(await save())) return;
+    navigate(`${basePath}/${code}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  return (
+    <>
+      {backLink ? (
+        <Link className="back-link" to={backLink.to}>
+          ← {backLink.label}
+        </Link>
+      ) : null}
+      <h1 className="page-title">{heading}</h1>
+      <p className="workspace-meta">
+        {subject.name} · {subject.id} · {subject.designation} · {subject.department} · AY{" "}
+        {subject.academicYear}
+      </p>
+
+      <PhaseStrip phases={phases} />
+      <CategoryTimeline basePath={basePath} entries={entries} field={field} active={cat} />
+      <p className="progress-note">
+        {progress.filled} of {progress.total} items completed in{" "}
+        {field === "goalSetting"
+          ? "Goal Setting"
+          : field === "goalAchievement"
+            ? "Goal Achievement"
+            : field === "hodScore"
+              ? "HOD Score"
+              : "Principal Score"}
+      </p>
+
+      <motion.div
+        key={cat}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+      >
+        {isSummary ? (
+          <SummaryView subject={subject} entries={entries} />
+        ) : (
+          <section className="panel category" data-category={category.code}>
+            <div className="category-head">
+              <h2 className="category-name">
+                Category {category.code} – {category.name}
+              </h2>
+              <p className="category-weight">
+                Weightage: <strong>{category.weightage}%</strong>
+              </p>
+            </div>
+
+            <div className="item-list">
+              {category.items.map((item) => (
+                <ItemCard
+                  key={item.id}
+                  item={item}
+                  entry={entries[item.id]}
+                  access={access}
+                  invalid={invalid[item.id]}
+                  attachments={attachments[item.id] || []}
+                  uploading={uploadingItem === item.id}
+                  onChange={(f, v) => handleChange(item.id, f, v)}
+                  onUpload={(files) => handleUpload(item.id, files)}
+                  onRemove={handleRemove}
+                  onDownload={handleDownload}
+                />
+              ))}
+            </div>
+
+            <div className="category-totals">
+              {COLUMNS.map((column) => (
+                <div className="total" key={column.key}>
+                  <span className="total-label">{column.label} Total</span>
+                  <output>{Calc.format(totals[column.key])}</output>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </motion.div>
+
+      <div className="workspace-actions" role="group" aria-label="Appraisal navigation">
+        <p className={`workspace-message${message ? ` is-${message.tone}` : ""}`} role="status" aria-live="polite">
+          {message?.text ||
+            (canEdit
+              ? dirtyIds.length
+                ? `${dirtyIds.length} unsaved item${dirtyIds.length > 1 ? "s" : ""}`
+                : "All changes saved"
+              : "Read-only right now")}
+        </p>
+        <div className="workspace-buttons">
+          {prevCode ? (
+            <button type="button" className="btn btn-outline" onClick={() => saveAndGo(prevCode)} disabled={saving}>
+              ← Back
+            </button>
+          ) : null}
+          {canEdit && !isSummary ? (
+            <button type="button" className="btn btn-outline" onClick={save} disabled={saving || !dirtyIds.length}>
+              {saving ? "Saving…" : "Save"}
+            </button>
+          ) : null}
+          {nextCode ? (
+            <button type="button" className="btn btn-primary" onClick={() => saveAndGo(nextCode)} disabled={saving}>
+              {nextCode === "summary" ? "Summary" : canEdit ? "Save & Next" : "Next"} →
+            </button>
+          ) : (
+            <Link className="btn btn-primary" to={backLink?.to || "/home"}>
+              {backLink ? backLink.label : "Back to Home"}
+            </Link>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,129 +1,105 @@
-import { CATEGORIES, COLUMNS, CONFIG } from "./config";
-import { Calc } from "./calc";
+import { CONFIG } from "./config";
+import { formatDate } from "./phases";
+import { overallProgress } from "./progress";
 
-function columnHasValues(payload, columnKey) {
-  if (!payload?.categories?.length) return false;
-  return payload.categories.some((category) =>
-    (category.items || []).some((item) => {
-      const value = Calc.parseScore(item[columnKey]);
-      return value != null && value > 0;
-    })
-  );
+function windowText(phase) {
+  if (!phase.opens || !phase.closes) return null;
+  return `${formatDate(phase.opens)} – ${formatDate(phase.closes)}`;
 }
 
-function countFilledScores(payload) {
-  if (!payload?.categories?.length) return { filled: 0, total: 0 };
-  let filled = 0;
-  let total = 0;
-  for (const category of payload.categories) {
-    for (const item of category.items || []) {
-      for (const column of COLUMNS) {
-        total += 1;
-        const value = Calc.parseScore(item[column.key]);
-        if (value != null && value > 0) filled += 1;
-      }
-    }
-  }
-  return { filled, total };
+function phaseStatus(phase, done) {
+  if (done) return { status: "Completed", tone: "success" };
+  if (phase.state === "open") return { status: "Open now", tone: "info" };
+  if (phase.state === "upcoming") return { status: "Upcoming", tone: "neutral" };
+  if (phase.state === "closed") return { status: "Closed", tone: "warn" };
+  return { status: null, tone: "neutral" };
 }
 
-/** Build dashboard view-model from live records. Missing sources stay null. */
-export function buildDashboard({ employee, deadlines, appraisal, departmentStats = null }) {
-  const payload = appraisal?.payload || null;
-  const submitted = appraisal?.status === "submitted";
-  const { filled, total } = countFilledScores(payload);
-  const progressPercent = total > 0 ? Math.round((filled / total) * 100) : null;
+function stepFor(key, label, progress, phase, hintWhenIdle) {
+  const done = progress.total > 0 && progress.filled === progress.total;
+  const started = progress.filled > 0;
+  return {
+    key,
+    label,
+    done,
+    progress: started ? progress.percent : null,
+    empty: !started,
+    status: done
+      ? "Completed"
+      : started
+        ? `${progress.filled}/${progress.total} items`
+        : hintWhenIdle || (phase.state === "open" ? "Open now" : "Not started")
+  };
+}
 
-  const hasGoalSetting = columnHasValues(payload, "goalSetting");
-  const hasGoalAchievement = columnHasValues(payload, "goalAchievement");
-  const hasHod = columnHasValues(payload, "hodScore");
-  const hasPrincipal = columnHasValues(payload, "principalScore");
+/** Staff dashboard view-model, built from the real entries and phase windows. */
+export function buildStaffDashboard({ employee, phases, entries }) {
+  const goals = overallProgress(entries, "goalSetting");
+  const achievements = overallProgress(entries, "goalAchievement");
+  const hod = overallProgress(entries, "hodScore");
+  const principal = overallProgress(entries, "principalScore");
+  const review = {
+    filled: hod.filled + principal.filled,
+    total: hod.total + principal.total,
+    percent: hod.total ? Math.round(((hod.filled + principal.filled) / (hod.total + principal.total)) * 100) : 0
+  };
 
   const cycleSteps = [
-    {
-      key: "goalSetting",
-      label: "Goal Setting",
-      status: hasGoalSetting ? (submitted || hasGoalAchievement ? "Completed" : "In progress") : null,
-      progress: hasGoalSetting ? 100 : null,
-      done: hasGoalSetting
-    },
-    {
-      key: "midYear",
-      label: "Mid-Year Review",
-      status: null,
-      progress: null,
-      done: false
-    },
-    {
-      key: "final",
-      label: "Final Submission",
-      status: submitted ? "Submitted" : progressPercent != null && progressPercent > 0 ? "In progress" : null,
-      progress: submitted ? 100 : progressPercent,
-      done: submitted
-    }
+    stepFor("goalSetting", "Goal Setting", goals, phases.goalSetting),
+    stepFor("goalAchievement", "Goal Achievement", achievements, phases.achievement),
+    stepFor("review", "Review", review, phases.review, "Awaiting review")
   ];
 
-  const deadlineRows = [
-    {
-      key: "goalSetting",
-      label: "Goal Setting Submission",
-      date: deadlines?.goalSetting || null,
-      status: hasGoalSetting ? "Completed" : null,
-      tone: hasGoalSetting ? "success" : "neutral"
-    },
-    {
-      key: "midYear",
-      label: "Mid-Year Review Submission",
-      date: null,
-      status: null,
-      tone: "neutral"
-    },
-    {
-      key: "goalAchievement",
-      label: "Goal Achievement Submission",
-      date: deadlines?.goalAchievement || null,
-      status: hasGoalAchievement ? "Completed" : null,
-      tone: hasGoalAchievement ? "success" : "neutral"
-    },
-    {
-      key: "finalSignOff",
-      label: "Final Appraisal & HOD Sign-off",
-      date: null,
-      status: hasHod || hasPrincipal ? "In review" : submitted ? "Awaiting review" : null,
-      tone: hasHod || hasPrincipal ? "info" : "neutral"
-    }
+  const rows = [
+    ["goalSetting", "Goal Setting", phases.goalSetting, cycleSteps[0].done],
+    ["goalAchievement", "Goal Achievement", phases.achievement, cycleSteps[1].done],
+    ["review", "HOD & Principal Review", phases.review, cycleSteps[2].done]
   ];
+  const deadlineRows = rows.map(([key, label, phase, done]) => ({
+    key,
+    label,
+    date: windowText(phase),
+    ...phaseStatus(phase, done)
+  }));
 
   return {
     academicYear: CONFIG.academicYear,
     employee,
-    overview: departmentStats
-      ? {
-          reviewed: departmentStats.reviewed ?? null,
-          total: departmentStats.total ?? null,
-          pendingHod: departmentStats.pendingHod ?? null
-        }
-      : null,
     cycleSteps,
-    appraisalProgress: progressPercent,
-    submitted,
     deadlineRows,
-    department: departmentStats
-      ? {
-          submittedCount: departmentStats.submittedCount ?? null,
-          facultyTotal: departmentStats.facultyTotal ?? null,
-          pendingHod: departmentStats.pendingHod ?? null,
-          averageScore: departmentStats.averageScore ?? null
-        }
-      : {
-          submittedCount: null,
-          facultyTotal: null,
-          pendingHod: null,
-          averageScore: null
-        }
+    department: { submittedCount: null, facultyTotal: null, pendingHod: null, averageScore: null }
   };
 }
 
-export function emptyCategoryCount() {
-  return CATEGORIES.reduce((sum, category) => sum + category.items.length, 0);
+/** HOD / Principal dashboard view-model, built from the faculty they can see. */
+export function buildReviewerDashboard({ employee, phases, faculty }) {
+  const own = employee.role === "hod" ? "hod" : "principal";
+  const total = faculty.length;
+  const complete = (key) => faculty.filter((f) => f[key] >= f.totalItems).length;
+  const reviewed = faculty.filter((f) => f[own] >= f.totalItems).length;
+
+  const rows = [
+    ["goalSetting", "Goal Setting", phases.goalSetting],
+    ["goalAchievement", "Goal Achievement", phases.achievement],
+    ["review", employee.role === "hod" ? "HOD Review" : "Principal Review", phases.review]
+  ];
+  const deadlineRows = rows.map(([key, label, phase]) => ({
+    key,
+    label,
+    date: windowText(phase),
+    ...phaseStatus(phase, false)
+  }));
+
+  return {
+    academicYear: CONFIG.academicYear,
+    employee,
+    deadlineRows,
+    stats: {
+      total,
+      goalsComplete: complete("goals"),
+      achievementsComplete: complete("achievements"),
+      reviewed,
+      pending: total - reviewed
+    }
+  };
 }
