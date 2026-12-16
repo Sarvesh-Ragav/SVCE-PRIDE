@@ -112,7 +112,10 @@ export default function Shell() {
             <Link className="brand" to="/home">
               <img src="/assets/svce-logo.jpg" alt="SVCE logo" width="44" height="44" />
               <span className="brand-text">
-                <span className="brand-name">Sri Venkateswara College of Engineering</span>
+                <span className="brand-name">
+                  <span className="brand-full">Sri Venkateswara College of Engineering</span>
+                  <span className="brand-short">SVCE PRIDE</span>
+                </span>
                 <span className="brand-sub">Academic Year 2026–27</span>
               </span>
             </Link>
