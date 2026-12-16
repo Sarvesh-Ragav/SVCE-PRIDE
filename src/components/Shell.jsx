@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import Modal from "./Modal";
+import { GUIDELINES_FILE } from "../lib/config";
 import PageLoader from "./PageLoader";
 
 const prefetchRoute = {
@@ -45,7 +45,6 @@ export default function Shell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [guidelinesOpen, setGuidelinesOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const initials = useMemo(() => initialsFromName(employee?.name), [employee?.name]);
 
@@ -56,12 +55,6 @@ export default function Shell() {
   useEffect(() => {
     setDrawerOpen(false);
   }, [location.pathname]);
-
-  useEffect(() => {
-    const openGuidelines = () => setGuidelinesOpen(true);
-    document.addEventListener("svce:guidelines", openGuidelines);
-    return () => document.removeEventListener("svce:guidelines", openGuidelines);
-  }, []);
 
   useEffect(() => {
     if (!drawerOpen) return undefined;
@@ -190,16 +183,14 @@ export default function Shell() {
                     Past Reports
                   </MenuLink>
                 ) : null}
-                <button
-                  type="button"
+                <a
                   className="drawer-link"
-                  onClick={() => {
-                    closeDrawer();
-                    setGuidelinesOpen(true);
-                  }}
+                  href={GUIDELINES_FILE.url}
+                  download={GUIDELINES_FILE.name}
+                  onClick={closeDrawer}
                 >
                   Guidelines
-                </button>
+                </a>
               </nav>
 
               <div className="drawer-foot">
@@ -225,29 +216,6 @@ export default function Shell() {
           <Outlet />
         </motion.main>
       </AnimatePresence>
-
-      <Modal
-        open={guidelinesOpen}
-        title="Guidelines"
-        onClose={() => setGuidelinesOpen(false)}
-        actions={
-          <button type="button" className="btn btn-primary" onClick={() => setGuidelinesOpen(false)}>
-            Close
-          </button>
-        }
-      >
-        <ol className="guidelines-list">
-          <li>Each category has its own screen. Use the timeline at the top to move between them.</li>
-          <li>Goal Setting is entered during the goal-setting window (December).</li>
-          <li>
-            Goal Achievement opens in May: enter your achievement score, describe what you completed
-            and attach supporting documents.
-          </li>
-          <li>HOD Score and Principal Score are entered by the Head of Department and the Principal.</li>
-          <li>Locked fields show when they open. Category and final totals are calculated per column.</li>
-          <li>Use Save on each screen; unsaved changes are kept while you move between categories.</li>
-        </ol>
-      </Modal>
     </div>
   );
 }

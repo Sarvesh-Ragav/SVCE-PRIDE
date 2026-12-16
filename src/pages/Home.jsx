@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Api, emptyEntries } from "../lib/api";
-import { CONFIG } from "../lib/config";
+import { CONFIG, GUIDELINES_FILE } from "../lib/config";
 import { buildReviewerDashboard, buildStaffDashboard } from "../lib/dashboard";
 import { formatDate, getPhases } from "../lib/phases";
 
@@ -65,13 +65,9 @@ function DeadlinesCard({ rows, error }) {
       {error ? <p className="form-error">{error}</p> : null}
 
       <div className="dash-deadline-links">
-        <button
-          type="button"
-          className="text-link"
-          onClick={() => document.dispatchEvent(new CustomEvent("svce:guidelines"))}
-        >
+        <a className="text-link" href={GUIDELINES_FILE.url} download={GUIDELINES_FILE.name}>
           Appraisal Guidelines
-        </button>
+        </a>
       </div>
     </motion.section>
   );

@@ -4,6 +4,12 @@ export const CONFIG = {
   supabaseAnonKey: "sb_publishable_gvYGeQ1GP-DSGBqNvYny5w_uOEpisee"
 };
 
+// Appraisal guidelines: downloaded as a spreadsheet (served from /public/downloads).
+export const GUIDELINES_FILE = {
+  url: "/downloads/SVCE-PRIDE-Faculty-KRA-Assessment-Forms.xlsx",
+  name: "SVCE-PRIDE-Faculty-KRA-Assessment-Forms.xlsx"
+};
+
 export const COLUMNS = [
   { key: "goalSetting", label: "Goal Setting" },
   { key: "goalAchievement", label: "Goal Achievement" },
