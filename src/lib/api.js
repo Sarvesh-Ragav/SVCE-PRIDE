@@ -7,7 +7,7 @@ const YEAR_SLUG = YEAR.replace("–", "-");
 
 export const FILE_LIMITS = {
   maxBytes: 25 * 1024,
-  maxPerItem: 5,
+  maxPerItem: 20,
   accept: ".pdf,application/pdf",
   mimeTypes: ["application/pdf"]
 };

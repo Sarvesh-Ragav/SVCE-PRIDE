@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Api, emptyEntries } from "../lib/api";
+import { Api, FILE_LIMITS, emptyEntries } from "../lib/api";
 import { Calc } from "../lib/calc";
 import { registerFlusher } from "../lib/pendingSaves";
 import { CATEGORIES, COLUMNS } from "../lib/config";
@@ -94,7 +94,6 @@ function SummaryView({ subject, entries }) {
                   <tr key={category.code}>
                     <th scope="row">
                       {category.name}
-                      <span className="summary-weight">Weightage {category.weightage}%</span>
                     </th>
                     {COLUMNS.map((column) => (
                       <td key={column.key}>{Calc.format(totals[column.key])}</td>
@@ -292,8 +291,8 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
     const added = [];
     try {
       for (const file of files) {
-        if ((attachments[itemId]?.length || 0) + added.length >= 5) {
-          throw new Error("You can attach at most 5 files per item.");
+        if ((attachments[itemId]?.length || 0) + added.length >= FILE_LIMITS.maxPerItem) {
+          throw new Error(`You can attach at most ${FILE_LIMITS.maxPerItem} files per item.`);
         }
         added.push(await Api.uploadAttachment(subject.userId, itemId, file));
       }
@@ -393,9 +392,6 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
               <h2 className="category-name">
                 {category.name}
               </h2>
-              <p className="category-weight">
-                Weightage: <strong>{category.weightage}%</strong>
-              </p>
             </div>
 
             <ItemTable
