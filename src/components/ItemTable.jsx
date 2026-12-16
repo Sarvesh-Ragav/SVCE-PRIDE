@@ -13,6 +13,8 @@ function formatSize(bytes) {
 function Details({ item, entry, canEdit, achievementNote, attachments, uploading, onChange, onUpload, onRemove, onDownload }) {
   const fileInput = useRef(null);
   const text = entry.achievementText;
+  // Locked and empty: show the controls greyed out so the layout is visible before the window opens.
+  const canPreview = !canEdit && attachments.length === 0;
   return (
     <div className="it-detail" id={`details-${item.id}`}>
       <div className="it-detail-text">
@@ -35,7 +37,14 @@ function Details({ item, entry, canEdit, achievementNote, attachments, uploading
         ) : text.trim() ? (
           <p className="achievement-text">{text}</p>
         ) : (
-          <p className="achievement-text is-empty">No achievement details entered.</p>
+          <textarea
+            aria-labelledby={`ach-${item.id}`}
+            rows={3}
+            disabled
+            value=""
+            placeholder={`Describe what you have done and completed against this goal. ${achievementNote}.`}
+            readOnly
+          />
         )}
       </div>
 
@@ -65,7 +74,7 @@ function Details({ item, entry, canEdit, achievementNote, attachments, uploading
         ) : (
           <p className="attachment-empty">No files attached.</p>
         )}
-        {canEdit ? (
+        {canEdit || canPreview ? (
           <div className="attachment-upload">
             <input
               ref={fileInput}
@@ -82,7 +91,7 @@ function Details({ item, entry, canEdit, achievementNote, attachments, uploading
             <button
               type="button"
               className="btn btn-outline"
-              disabled={uploading || attachments.length >= FILE_LIMITS.maxPerItem}
+              disabled={!canEdit || uploading || attachments.length >= FILE_LIMITS.maxPerItem}
               onClick={() => fileInput.current?.click()}
             >
               {uploading ? "Uploading…" : "Attach files"}
@@ -131,7 +140,7 @@ export default function ItemTable({
 
   const hasDetails = (item) =>
     entries[item.id].achievementText.trim() !== "" || (attachments[item.id] || []).length > 0;
-  const expandable = category.items.filter((item) => canEditDetails || hasDetails(item));
+  const expandable = category.items;
   const allOpen = expandable.length > 0 && expandable.every((item) => expanded.has(item.id));
 
   function toggle(id) {
@@ -195,7 +204,7 @@ export default function ItemTable({
         const files = attachments[item.id] || [];
         const open = expanded.has(item.id);
         const hasText = entry.achievementText.trim() !== "";
-        const canOpen = canEditDetails || hasDetails(item);
+        const canOpen = true;
         return (
           <div className="it-item" key={item.id}>
             <div className="it-row" role="row">
@@ -247,9 +256,9 @@ export default function ItemTable({
                         ? hasDetails(item)
                           ? "Edit"
                           : "Add"
-                        : canOpen
+                        : hasDetails(item)
                           ? "View"
-                          : "None"}
+                          : "🔒 Details"}
                   </span>
                   {hasText ? <span className="details-badge" title="Has notes">✎</span> : null}
                   {files.length ? (

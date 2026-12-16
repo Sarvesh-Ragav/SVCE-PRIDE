@@ -151,6 +151,10 @@
   transition: border-color .15s, box-shadow .15s;
 }
 .it-detail textarea:hover { border-color: #c0cad8; }
+.it-detail textarea:disabled {
+  background: #f1f3f7; border-style: dashed; resize: none; cursor: not-allowed; color: var(--muted);
+}
+.it-detail textarea:disabled::placeholder { color: var(--muted); }
 .it-detail textarea:focus {
   outline: none; border-color: var(--navy-soft); box-shadow: 0 0 0 3px rgba(22, 55, 92, 0.12);
 }
