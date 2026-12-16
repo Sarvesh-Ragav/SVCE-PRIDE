@@ -51,7 +51,6 @@ function DeadlinesCard({ rows, error }) {
     >
       <div className="dash-deadlines-head">
         <h2 className="section-title">This year&apos;s windows</h2>
-        <p className="dash-year-tag">Academic Year {CONFIG.academicYear}</p>
       </div>
 
       <ul className="deadline-list">
@@ -76,8 +75,6 @@ function DeadlinesCard({ rows, error }) {
         >
           Appraisal Guidelines
         </button>
-        <span aria-hidden="true">·</span>
-        <span className="text-link is-muted">FAQ &amp; Support</span>
       </div>
     </motion.section>
   );
@@ -136,7 +133,7 @@ function StaffHome({ employee }) {
         >
           <div className="dash-status-head">
             <h2 className="dash-card-title">SVCE PRIDE</h2>
-            <span className="cycle-badge">{loading ? "Loading" : "Active Cycle"}</span>
+            <span className="cycle-badge">Academic Year {CONFIG.academicYear}</span>
           </div>
 
           <div className="cycle-track" aria-label="Appraisal cycle progress">
