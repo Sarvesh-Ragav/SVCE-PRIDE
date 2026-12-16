@@ -11,6 +11,7 @@ import { focusField, overallProgress } from "../lib/progress";
 import CategoryTimeline from "./CategoryTimeline";
 import ItemTable from "./ItemTable";
 import PageLoader from "./PageLoader";
+import PdfPreview from "./PdfPreview";
 
 const NUMERIC_FIELDS = ["goalSetting", "goalAchievement", "hodScore", "principalScore"];
 
@@ -138,6 +139,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
   const [message, setMessage] = useState(null);
   const [saving, setSaving] = useState(false);
   const [uploadingItem, setUploadingItem] = useState(null);
+  const [previewFile, setPreviewFile] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -316,6 +318,8 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
     }
   }
 
+  const closePreview = useCallback(() => setPreviewFile(null), []);
+
   async function handleDownload(file) {
     try {
       const url = await Api.getAttachmentUrl(file);
@@ -359,6 +363,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
           {backLink.label}
         </Link>
       ) : null}
+      <PdfPreview file={previewFile} onClose={closePreview} onDownload={handleDownload} />
       <h1 className="page-title">{heading}</h1>
       <p className="workspace-meta">
         {subject.name} · {subject.id} · {subject.designation} · {subject.department} · AY{" "}
@@ -405,6 +410,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
               onUpload={handleUpload}
               onRemove={handleRemove}
               onDownload={handleDownload}
+              onPreview={setPreviewFile}
             />
           </section>
         )}

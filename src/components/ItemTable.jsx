@@ -10,7 +10,18 @@ function formatSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function Details({ item, entry, canEdit, attachments, uploading, onChange, onUpload, onRemove, onDownload }) {
+function Details({
+  item,
+  entry,
+  canEdit,
+  attachments,
+  uploading,
+  onChange,
+  onUpload,
+  onRemove,
+  onDownload,
+  onPreview
+}) {
   const fileInput = useRef(null);
   const text = entry.achievementText;
   // Locked and empty: show the controls greyed out so the layout is visible before the window opens.
@@ -51,10 +62,31 @@ function Details({ item, entry, canEdit, attachments, uploading, onChange, onUpl
           <ul className="attachment-list">
             {attachments.map((file) => (
               <li key={file.id}>
-                <button type="button" className="attachment-name" onClick={() => onDownload(file)}>
+                <button
+                  type="button"
+                  className="attachment-name"
+                  title="Preview"
+                  onClick={() => onPreview(file)}
+                >
                   {file.name}
                 </button>
                 <span className="attachment-size">{formatSize(file.size)}</span>
+                <button
+                  type="button"
+                  className="attachment-action"
+                  aria-label={`Preview ${file.name}`}
+                  onClick={() => onPreview(file)}
+                >
+                  Preview
+                </button>
+                <button
+                  type="button"
+                  className="attachment-action"
+                  aria-label={`Download ${file.name}`}
+                  onClick={() => onDownload(file)}
+                >
+                  Download
+                </button>
                 {canEdit ? (
                   <button
                     type="button"
@@ -118,7 +150,8 @@ export default function ItemTable({
   onChange,
   onUpload,
   onRemove,
-  onDownload
+  onDownload,
+  onPreview
 }) {
   const tableRef = useRef(null);
   const [expanded, setExpanded] = useState(() => new Set());
@@ -277,6 +310,7 @@ export default function ItemTable({
                 onUpload={(list) => onUpload(item.id, list)}
                 onRemove={onRemove}
                 onDownload={onDownload}
+                onPreview={onPreview}
               />
             ) : null}
           </div>

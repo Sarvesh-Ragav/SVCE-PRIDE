@@ -325,6 +325,13 @@ export const Api = {
     return data.signedUrl;
   },
 
+  /** Fetches a stored PDF and returns a temporary in-browser URL for on-screen preview. */
+  async getAttachmentPreviewUrl(attachment) {
+    const { data, error } = await supabase.storage.from(BUCKET).download(attachment.path);
+    if (error || !data) throw apiError("Unable to open file.", error);
+    return URL.createObjectURL(new Blob([data], { type: "application/pdf" }));
+  },
+
   /** People who report to the signed-in HOD (their team) or Principal (all staff and HODs), with progress. */
   async listReviewees() {
     const me = await currentUserId();

@@ -227,3 +227,52 @@ export function directoryReport(people) {
   for (const p of people) rows.push([...who(p), p.email, p.mobile, p.dateOfJoining]);
   return rows;
 }
+
+// ---------- Chart data ----------
+
+const COUNT_KEY = { goalSetting: "goals", goalAchievement: "achievements", hodScore: "hod", principalScore: "principal" };
+const average = (values) => (values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) / 100 : 0);
+
+/** For each stage: how many people have finished, started or not begun it. */
+export function stageProgress(people) {
+  const appraised = people.filter((p) => p.appraised);
+  return COLUMNS.map((column) => {
+    const key = COUNT_KEY[column.key];
+    const applicable = column.key === "hodScore" ? appraised.filter((p) => p.hodApplies) : appraised;
+    const states = applicable.map((p) => measureState(p.counts[key]));
+    return {
+      label: column.label,
+      complete: states.filter((s) => s === "complete").length,
+      partial: states.filter((s) => s === "partial").length,
+      none: states.filter((s) => s === "none").length
+    };
+  });
+}
+
+/** Average score per area and stage, over the people who have entered anything for that stage. */
+export function areaAverages(people) {
+  const appraised = people.filter((p) => p.appraised);
+  return CATEGORIES.map((category) => ({
+    label: category.name,
+    values: COLUMNS.map((column) => {
+      const started = appraised.filter((p) => p.counts[COUNT_KEY[column.key]] > 0);
+      return average(started.map((p) => Calc.categoryTotals(category, p.entries)[column.key]));
+    })
+  }));
+}
+
+/** Average total score per department and stage, over the people who have started that stage. */
+export function departmentAverages(people) {
+  const appraised = people.filter((p) => p.appraised);
+  const names = [...new Set(appraised.map((p) => p.department || "Unassigned"))].sort();
+  return names.map((name) => {
+    const group = appraised.filter((p) => (p.department || "Unassigned") === name);
+    return {
+      label: name,
+      values: COLUMNS.map((column) => {
+        const started = group.filter((p) => p.counts[COUNT_KEY[column.key]] > 0);
+        return average(started.map((p) => Calc.finalTotals(p.entries)[column.key]));
+      })
+    };
+  });
+}
