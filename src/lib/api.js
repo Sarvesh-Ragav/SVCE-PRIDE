@@ -20,6 +20,25 @@ function toEmployee(row) {
   };
 }
 
+// Local session read (no network round-trip). RLS still enforces ownership server-side.
+async function currentUserId() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw apiError("Not signed in.", error);
+  const id = data.session?.user?.id;
+  if (!id) throw new Error("Not signed in.");
+  return id;
+}
+
+async function fetchEmployee(userId) {
+  const { data, error } = await supabase
+    .from("staff_profiles")
+    .select("staff_id, name, designation, department, email")
+    .eq("id", userId)
+    .single();
+  if (error) throw apiError("Staff record not found.", error);
+  return toEmployee(data);
+}
+
 export const Api = {
   async login(staffId, password) {
     const { data: email, error: lookupError } = await supabase.rpc("login_email_for_staff_id", {
@@ -31,13 +50,8 @@ export const Api = {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw apiError("Invalid Staff ID or password.", error);
 
-    const { data: profile, error: profileError } = await supabase
-      .from("staff_profiles")
-      .select("staff_id")
-      .eq("id", data.user.id)
-      .single();
-    if (profileError) throw apiError("Staff record not found.", profileError);
-    return { staffId: profile.staff_id };
+    const employee = await fetchEmployee(data.user.id);
+    return { session: data.session, employee };
   },
 
   async logout() {
@@ -51,18 +65,8 @@ export const Api = {
     return data.session || null;
   },
 
-  async getEmployee() {
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError) throw apiError("Not signed in.", authError);
-    if (!authData.user) throw new Error("Not signed in.");
-
-    const { data, error } = await supabase
-      .from("staff_profiles")
-      .select("staff_id, name, designation, department, email")
-      .eq("id", authData.user.id)
-      .single();
-    if (error) throw apiError("Staff record not found.", error);
-    return toEmployee(data);
+  async getEmployee(userId) {
+    return fetchEmployee(userId || (await currentUserId()));
   },
 
   async getDeadlines() {
@@ -80,13 +84,13 @@ export const Api = {
   },
 
   async getAppraisal(academicYear = CONFIG.academicYear) {
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError || !authData.user) return null;
+    const userId = await currentUserId().catch(() => null);
+    if (!userId) return null;
 
     const { data, error } = await supabase
       .from("appraisals")
       .select("payload, status, submitted_at")
-      .eq("user_id", authData.user.id)
+      .eq("user_id", userId)
       .eq("academic_year", academicYear)
       .maybeSingle();
     if (error) throw apiError("Unable to load appraisal.", error);
@@ -94,15 +98,13 @@ export const Api = {
   },
 
   async submitAppraisal(submission) {
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError) throw apiError("Not signed in.", authError);
-    if (!authData.user) throw new Error("Not signed in.");
+    const userId = await currentUserId();
 
     const { data, error } = await supabase
       .from("appraisals")
       .upsert(
         {
-          user_id: authData.user.id,
+          user_id: userId,
           academic_year: submission.academicYear,
           status: "submitted",
           payload: submission,

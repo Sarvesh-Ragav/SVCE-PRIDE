@@ -1,15 +1,23 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Api } from "../lib/api";
 import { supabase } from "../lib/supabase";
 
 const AuthContext = createContext(null);
+
+const BOOT_TIMEOUT_MS = 4000;
+
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => window.setTimeout(() => resolve(undefined), ms))
+  ]);
+}
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [employee, setEmployee] = useState(null);
   const [booting, setBooting] = useState(true);
   const [error, setError] = useState("");
-  const bootedRef = useRef(false);
 
   const applySession = useCallback(async (nextSession) => {
     setSession(nextSession);
@@ -18,7 +26,7 @@ export function AuthProvider({ children }) {
       return;
     }
     try {
-      const profile = await Api.getEmployee();
+      const profile = await Api.getEmployee(nextSession.user.id);
       setEmployee(profile);
       setError("");
     } catch (err) {
@@ -30,42 +38,45 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let active = true;
 
-    async function completeBoot(nextSession) {
-      if (!active || bootedRef.current) {
-        if (active) await applySession(nextSession);
-        return;
+    // Boot straight from the locally stored session: no waiting on auth events or timers.
+    (async () => {
+      try {
+        const result = await withTimeout(supabase.auth.getSession(), BOOT_TIMEOUT_MS);
+        const initial = result?.data?.session ?? null;
+        if (active) await withTimeout(applySession(initial), BOOT_TIMEOUT_MS);
+      } catch {
+        if (active) {
+          setSession(null);
+          setEmployee(null);
+        }
+      } finally {
+        if (active) setBooting(false);
       }
-      bootedRef.current = true;
-      await applySession(nextSession);
-      if (active) setBooting(false);
-    }
+    })();
 
-    const { data } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
-      if (!active) return;
-      if (!bootedRef.current) {
-        await completeBoot(nextSession);
+    // Later changes (sign-in elsewhere, sign-out, expiry). Never call supabase inside this
+    // callback synchronously: defer, otherwise auth can deadlock.
+    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active || event === "INITIAL_SESSION") return;
+      if (event === "TOKEN_REFRESHED") {
+        setSession(nextSession);
         return;
       }
-      await applySession(nextSession);
+      window.setTimeout(() => {
+        if (active) void applySession(nextSession);
+      }, 0);
     });
-
-    const fallback = window.setTimeout(() => {
-      if (!active || bootedRef.current) return;
-      bootedRef.current = true;
-      setBooting(false);
-    }, 2500);
 
     return () => {
       active = false;
-      window.clearTimeout(fallback);
       data.subscription.unsubscribe();
     };
   }, [applySession]);
 
   const login = useCallback(async (staffId, password) => {
     setError("");
-    await Api.login(staffId, password);
-    const profile = await Api.getEmployee();
+    const { session: nextSession, employee: profile } = await Api.login(staffId, password);
+    setSession(nextSession);
     setEmployee(profile);
     return profile;
   }, []);
