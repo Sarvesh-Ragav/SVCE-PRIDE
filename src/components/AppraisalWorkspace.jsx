@@ -92,7 +92,7 @@ function SummaryView({ subject, entries }) {
                 return (
                   <tr key={category.code}>
                     <th scope="row">
-                      {category.code} – {category.name}
+                      {category.name}
                       <span className="summary-weight">Weightage {category.weightage}%</span>
                     </th>
                     {COLUMNS.map((column) => (
@@ -294,7 +294,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
     <>
       {backLink ? (
         <Link className="back-link" to={backLink.to}>
-          ← {backLink.label}
+          {backLink.label}
         </Link>
       ) : null}
       <h1 className="page-title">{heading}</h1>
@@ -328,7 +328,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
           <section className="panel category" data-category={category.code}>
             <div className="category-head">
               <h2 className="category-name">
-                {category.code} – {category.name}
+                {category.name}
               </h2>
               <p className="category-weight">
                 Weightage: <strong>{category.weightage}%</strong>
@@ -363,7 +363,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
         <div className="workspace-buttons">
           {prevCode ? (
             <button type="button" className="btn btn-outline" onClick={() => saveAndGo(prevCode)} disabled={saving}>
-              ← Back
+              Back
             </button>
           ) : null}
           {canEdit && !isSummary ? (
@@ -373,7 +373,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
           ) : null}
           {nextCode ? (
             <button type="button" className="btn btn-primary" onClick={() => saveAndGo(nextCode)} disabled={saving}>
-              {nextCode === "summary" ? "Summary" : canEdit ? "Save & Next" : "Next"} →
+              {nextCode === "summary" ? "Summary" : canEdit ? "Save & Next" : "Next"}
             </button>
           ) : (
             <Link className="btn btn-primary" to={backLink?.to || "/home"}>

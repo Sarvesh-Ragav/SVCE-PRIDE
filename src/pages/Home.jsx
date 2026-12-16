@@ -6,6 +6,7 @@ import { Api, emptyEntries } from "../lib/api";
 import { CONFIG, GUIDELINES_FILE } from "../lib/config";
 import { buildReviewerDashboard, buildStaffDashboard } from "../lib/dashboard";
 import { formatDate, getPhases } from "../lib/phases";
+import CheckIcon from "../components/CheckIcon";
 
 function StatusPill({ tone, children }) {
   return <span className={`status-pill status-pill-${tone}`}>{children}</span>;
@@ -137,7 +138,7 @@ function StaffHome({ employee }) {
                 >
                   <div className="cycle-node">
                     {step.done ? (
-                      <span aria-hidden="true">✓</span>
+                      <CheckIcon />
                     ) : step.progress != null ? (
                       <span className="cycle-progress">{step.progress}%</span>
                     ) : (
@@ -155,7 +156,7 @@ function StaffHome({ employee }) {
 
           <div className="dash-status-actions">
             <Link className="btn btn-primary" to="/appraisal/A">
-              Open Appraisal Portal <span aria-hidden="true">→</span>
+              Open Appraisal Portal
             </Link>
             <Link className="btn btn-outline" to="/reports">
               Past Year Reports
@@ -232,7 +233,7 @@ function ReviewerHome({ employee }) {
           </p>
           <div className="dash-status-actions">
             <Link className="btn btn-primary" to="/review">
-              Open Faculty Reviews <span aria-hidden="true">→</span>
+              Open Faculty Reviews
             </Link>
             {employee.role === "hod" ? (
               <Link className="btn btn-outline" to="/appraisal/A">

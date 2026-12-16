@@ -84,7 +84,7 @@ export default function ReviewList() {
                   <Meter label="Achievements" value={person.achievements} total={person.totalItems} />
                   <Meter label={scoreLabel} value={person[scoreKey]} total={person.totalItems} />
                 </div>
-                <span className="review-card-open">Open →</span>
+                <span className="review-card-open">Open</span>
               </Link>
             </motion.li>
           ))}

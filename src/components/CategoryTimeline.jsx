@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { CATEGORIES } from "../lib/config";
+import CheckIcon from "./CheckIcon";
 import { categoryStatus } from "../lib/progress";
 
 export default function CategoryTimeline({ basePath, entries, field, active }) {
@@ -24,7 +25,7 @@ export default function CategoryTimeline({ basePath, entries, field, active }) {
                 className={active === category.code ? "is-active" : undefined}
                 title={`${category.name} (${status.filled}/${status.total})`}
               >
-                <span className="cat-dot">{status.state === "done" ? "✓" : category.code}</span>
+                <span className="cat-dot">{status.state === "done" ? <CheckIcon /> : category.code}</span>
                 <span className="cat-name">{category.name}</span>
               </NavLink>
             </li>

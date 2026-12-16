@@ -20,7 +20,7 @@ function Details({ item, entry, canEdit, achievementNote, attachments, uploading
       <div className="it-detail-text">
         <div className="achievement-head">
           <h4 id={`ach-${item.id}`}>Achievements &amp; work completed</h4>
-          {!canEdit ? <span className="field-note">🔒 {achievementNote}</span> : null}
+          {!canEdit ? <span className="field-note">{achievementNote}</span> : null}
         </div>
         {canEdit ? (
           <>
@@ -55,7 +55,7 @@ function Details({ item, entry, canEdit, achievementNote, attachments, uploading
             {attachments.map((file) => (
               <li key={file.id}>
                 <button type="button" className="attachment-name" onClick={() => onDownload(file)}>
-                  <span aria-hidden="true">📎</span> {file.name}
+                  {file.name}
                 </button>
                 <span className="attachment-size">{formatSize(file.size)}</span>
                 {canEdit ? (
@@ -191,7 +191,6 @@ export default function ItemTable({
           <span key={column.key} role="columnheader" className={column.access.editable ? "is-open" : "is-locked"}>
             <strong>{column.label}</strong>
             <small>
-              <span aria-hidden="true">{column.access.editable ? "● " : "🔒 "}</span>
               {column.access.note}
             </small>
           </span>
@@ -209,7 +208,7 @@ export default function ItemTable({
           <div className="it-item" key={item.id}>
             <div className="it-row" role="row">
               <div className="it-desc" role="cell">
-                <span className="item-no">{item.id}</span>
+                <span className="item-no">{row + 1}</span>
                 <span>{item.description}</span>
               </div>
 
@@ -217,7 +216,7 @@ export default function ItemTable({
                 <label className={`it-cell${column.access.editable ? "" : " is-locked"}`} key={column.key} role="cell">
                   <span className="it-label">
                     {column.short}
-                    {column.access.editable ? "" : " 🔒"}
+                    {column.access.editable ? "" : " (locked)"}
                   </span>
                   <input
                     type="number"
@@ -231,7 +230,7 @@ export default function ItemTable({
                     value={entry[column.key]}
                     placeholder={column.access.editable ? "0" : "—"}
                     title={column.access.note}
-                    aria-label={`${item.id} ${column.label}`}
+                    aria-label={`Item ${row + 1} ${column.label}`}
                     className={invalid[item.id]?.[column.key] ? "is-invalid" : undefined}
                     onChange={(event) => onChange(item.id, column.key, event.target.value)}
                     onFocus={(event) => event.target.select()}
@@ -258,12 +257,12 @@ export default function ItemTable({
                           : "Add"
                         : hasDetails(item)
                           ? "View"
-                          : "🔒 Details"}
+                          : "Details"}
                   </span>
-                  {hasText ? <span className="details-badge" title="Has notes">✎</span> : null}
+                  {hasText ? <span className="details-badge">Notes</span> : null}
                   {files.length ? (
-                    <span className="details-badge" title={`${files.length} file(s)`}>
-                      📎{files.length}
+                    <span className="details-badge">
+                      {files.length} {files.length === 1 ? "file" : "files"}
                     </span>
                   ) : null}
                 </button>
