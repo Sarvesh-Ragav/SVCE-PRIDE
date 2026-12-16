@@ -118,10 +118,6 @@ function StaffHome({ employee }) {
           <h1 className="dash-welcome-title">Hello, {employee.name}</h1>
           <EmployeeDetails employee={employee} />
         </div>
-        <div className="dash-overview-chip" role="status">
-          <span className="dash-overview-label">Department Overview</span>
-          <p className="null-copy">No department performance data yet.</p>
-        </div>
       </motion.section>
 
       <div className="dash-mid-grid">
@@ -176,38 +172,6 @@ function StaffHome({ employee }) {
 
         <DeadlinesCard rows={dash.deadlineRows} error={error} />
       </div>
-
-      <motion.section
-        className="panel dash-dept"
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.14, duration: 0.35 }}
-      >
-        <h2 className="section-title">Department Progress ({employee.department})</h2>
-        <div className="dept-stats">
-          <article className="dept-stat">
-            <p className="dept-stat-label">Faculty Appraisals Submitted</p>
-            <p className="dept-stat-value">
-              <NullValue />
-            </p>
-            <p className="dept-stat-note">Awaiting department data</p>
-          </article>
-          <article className="dept-stat">
-            <p className="dept-stat-label">Pending HOD Review</p>
-            <p className="dept-stat-value">
-              <NullValue />
-            </p>
-            <p className="dept-stat-note">No pending reviews loaded</p>
-          </article>
-          <article className="dept-stat">
-            <p className="dept-stat-label">Average Score Trend</p>
-            <p className="dept-stat-value">
-              <NullValue />
-            </p>
-            <p className="dept-stat-note">No scores recorded yet</p>
-          </article>
-        </div>
-      </motion.section>
     </div>
   );
 }
