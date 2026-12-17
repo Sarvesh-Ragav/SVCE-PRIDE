@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Modal from "../../components/Modal";
 import { Api } from "../../lib/api";
-import { DESIGNATIONS } from "../../lib/config";
 import { measureState, ROLE_LABEL } from "../../lib/reports";
 
 const ROLE_CHOICES = ["staff", "hod", "principal"];
@@ -17,7 +16,7 @@ function Progress({ count, total, applicable = true }) {
   );
 }
 
-function EditStaff({ person, people, onClose, onSaved }) {
+function EditStaff({ person, people, designations, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: person.name,
     designation: person.designation,
@@ -63,7 +62,7 @@ function EditStaff({ person, people, onClose, onSaved }) {
           ) : (
             <select id="e-designation" className="admin-input" value={form.designation} onChange={set("designation")} required>
               <option value="">Select designation</option>
-              {DESIGNATIONS.map((d) => (
+              {designations.map((d) => (
                 <option key={d} value={d}>
                   {d}
                 </option>
@@ -123,7 +122,7 @@ function EditStaff({ person, people, onClose, onSaved }) {
   );
 }
 
-export default function Staff({ people, onChanged }) {
+export default function Staff({ people, designations, onChanged }) {
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("all");
   const [role, setRole] = useState("all");
@@ -254,6 +253,7 @@ export default function Staff({ people, onChanged }) {
             key={editing.userId}
             person={editing}
             people={people}
+            designations={designations}
             onClose={() => setEditing(null)}
             onSaved={onChanged}
           />

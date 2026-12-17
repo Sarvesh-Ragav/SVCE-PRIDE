@@ -17,15 +17,6 @@ export const COLUMNS = [
   { key: "principalScore", label: "Principal Score" }
 ];
 
-// Designations that have an appraisal form (the sheets of the guidelines workbook), junior to senior.
-export const DESIGNATIONS = [
-  "Assistant Professor",
-  "Associate Professor",
-  "Professor",
-  "Head of the Department",
-  "Dean"
-];
-
 // Teaching, Research and Admin: every appraisal line carries one of these tags.
 export const AREAS = [
   { key: "T", label: "Teaching (T)" },

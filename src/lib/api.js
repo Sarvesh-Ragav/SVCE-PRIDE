@@ -214,7 +214,9 @@ export const Api = {
       limitsPromise = (async () => {
         const { data, error } = await supabase
           .from("kra_limits")
-          .select("designation, item_id, sno, head, head_order, kra, target, area, max_score")
+          .select("designation, designation_order, item_id, sno, head, head_order, kra, target, area, max_score")
+          .eq("academic_year", YEAR)
+          .order("designation_order")
           .order("designation")
           .order("head_order")
           .order("sno");
@@ -226,6 +228,24 @@ export const Api = {
       });
     }
     return limitsPromise;
+  },
+
+  /** HR only: replace this year's appraisal forms with the rows read from an uploaded workbook. */
+  async importKraForms(fileName, rows) {
+    const { error } = await supabase.rpc("hr_import_kra", { p_year: YEAR, p_file_name: fileName, p_rows: rows });
+    limitsPromise = null;
+    if (error) throw apiError("Unable to import the workbook.", error);
+  },
+
+  /** HR only: earlier imports, newest first. */
+  async listKraImports() {
+    const { data, error } = await supabase
+      .from("kra_import_log")
+      .select("id, academic_year, file_name, imported_by, imported_at, designations, lines")
+      .order("imported_at", { ascending: false })
+      .limit(10);
+    if (error) throw apiError("Unable to load import history.", error);
+    return data || [];
   },
 
   /** The appraisal form (heads, lines, targets and maximum scores) for a designation. */
