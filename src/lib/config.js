@@ -4,7 +4,28 @@ export const CONFIG = {
   supabaseAnonKey: "sb_publishable_gvYGeQ1GP-DSGBqNvYny5w_uOEpisee"
 };
 
-// Appraisal guidelines: downloaded as a spreadsheet (served from /public/downloads).
+/** The year HR has made active. Set once the settings are loaded after sign-in. */
+export function setAcademicYear(year) {
+  if (year) CONFIG.academicYear = year;
+}
+
+/** "2027-28", "2027/28", "2027 – 2028" and "2027–28" all become "2027–28"; anything else is null. */
+export function normalizeYear(text) {
+  const m = String(text ?? "").match(/(20\d\d)\s*[-–—/]\s*(20\d\d|\d\d)\b/);
+  if (!m) return null;
+  const start = Number(m[1]);
+  const end = m[2].length === 4 ? Number(m[2]) : Math.floor(start / 100) * 100 + Number(m[2]);
+  if (end !== start + 1) return null;
+  return `${start}–${String(end % 100).padStart(2, "0")}`;
+}
+
+/** The year after this one: "2026–27" becomes "2027–28". */
+export function nextYear(year) {
+  const start = Number(String(year).slice(0, 4)) + 1;
+  return `${start}–${String((start + 1) % 100).padStart(2, "0")}`;
+}
+
+// Fallback appraisal guidelines, used until HR imports a workbook (served from /public/downloads).
 export const GUIDELINES_FILE = {
   url: "/downloads/SVCE-PRIDE-Faculty-KRA-Assessment-Forms.xlsx",
   name: "SVCE-PRIDE-Faculty-KRA-Assessment-Forms.xlsx"

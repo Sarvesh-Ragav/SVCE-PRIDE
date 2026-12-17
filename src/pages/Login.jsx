@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import PageLoader from "../components/PageLoader";
+import { Api } from "../lib/api";
+import { CONFIG } from "../lib/config";
 
 export default function Login() {
   const { login, isAuthenticated, booting } = useAuth();
@@ -13,9 +15,19 @@ export default function Login() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const [year, setYear] = useState(CONFIG.academicYear);
+
   useEffect(() => {
     if (!booting && isAuthenticated) navigate("/home", { replace: true });
   }, [booting, isAuthenticated, navigate]);
+
+  useEffect(() => {
+    let active = true;
+    Api.refreshSettings().then((value) => active && setYear(value), () => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (booting) return <PageLoader label="Checking session" />;
   if (isAuthenticated) return <PageLoader label="Opening portal" />;
@@ -71,7 +83,7 @@ export default function Login() {
           <span>P</span>erformance <span>R</span>ecognition for <span>I</span>nstitutional{" "}
           <span>D</span>evelopment and <span>E</span>xcellence
         </p>
-        <p className="login-year">Academic Year 2026–27</p>
+        <p className="login-year">Academic Year {year}</p>
 
         <form className="login-form" onSubmit={handleSubmit} onReset={handleReset} noValidate>
           <div className="field">

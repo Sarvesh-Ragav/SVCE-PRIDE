@@ -1,4 +1,5 @@
 // Turns the HR guidelines workbook (one sheet per designation) into appraisal-form rows, with checks.
+import { normalizeYear } from "./config";
 import { readWorkbook } from "./xlsx";
 
 const norm = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -54,7 +55,21 @@ function designationFor(sheet, headerRow) {
   return ALIASES[key(sheet.name)] || norm(sheet.name);
 }
 
-/** Reads the workbook and returns { forms, errors, warnings }. Nothing is saved here. */
+/** An academic year written anywhere in the workbook's text (a title, a header), e.g. "AY 2027-28". */
+function detectYear(sheets) {
+  for (const sheet of sheets) {
+    for (const { cells } of sheet.rows.slice(0, 12)) {
+      for (const cell of cells) {
+        if (typeof cell !== "string") continue;
+        const found = normalizeYear(cell);
+        if (found) return found;
+      }
+    }
+  }
+  return null;
+}
+
+/** Reads the workbook and returns { forms, errors, warnings, year }. Nothing is saved here. */
 export async function parseWorkbook(arrayBuffer) {
   const sheets = await readWorkbook(arrayBuffer);
   const forms = [];
@@ -125,7 +140,7 @@ export async function parseWorkbook(arrayBuffer) {
     names.set(key(form.designation), form.sheet);
   }
   if (!forms.length && !errors.length) errors.push("No appraisal forms were found in this workbook.");
-  return { forms, errors, warnings };
+  return { forms, errors, warnings, year: detectYear(sheets) };
 }
 
 const slug = (text) =>

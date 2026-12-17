@@ -4,10 +4,11 @@ import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Api } from "../lib/api";
 import { buildForm, emptyEntries } from "../lib/form";
-import { CONFIG, GUIDELINES_FILE } from "../lib/config";
+import { CONFIG } from "../lib/config";
 import { buildReviewerDashboard, buildStaffDashboard } from "../lib/dashboard";
 import { formatDate, getPhases } from "../lib/phases";
 import CheckIcon from "../components/CheckIcon";
+import GuidelinesLink from "../components/GuidelinesLink";
 
 function StatusPill({ tone, children }) {
   return <span className={`status-pill status-pill-${tone}`}>{children}</span>;
@@ -67,9 +68,7 @@ function DeadlinesCard({ rows, error }) {
       {error ? <p className="form-error">{error}</p> : null}
 
       <div className="dash-deadline-links">
-        <a className="text-link" href={GUIDELINES_FILE.url} download={GUIDELINES_FILE.name}>
-          Appraisal Guidelines
-        </a>
+        <GuidelinesLink className="text-link">Appraisal Guidelines</GuidelinesLink>
       </div>
     </motion.section>
   );

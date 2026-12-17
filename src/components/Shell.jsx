@@ -2,8 +2,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { GUIDELINES_FILE } from "../lib/config";
+import { CONFIG } from "../lib/config";
 import { flushPendingSaves } from "../lib/pendingSaves";
+import GuidelinesLink from "./GuidelinesLink";
 import PageLoader from "./PageLoader";
 
 const prefetchRoute = {
@@ -126,7 +127,7 @@ export default function Shell() {
                   <span className="brand-full">Sri Venkateswara College of Engineering</span>
                   <span className="brand-short">SVCE PRIDE</span>
                 </span>
-                <span className="brand-sub">Academic Year 2026–27</span>
+                <span className="brand-sub">Academic Year {CONFIG.academicYear}</span>
               </span>
             </Link>
           </div>
@@ -209,14 +210,9 @@ export default function Shell() {
                     Past Reports
                   </MenuLink>
                 ) : null}
-                <a
-                  className="drawer-link"
-                  href={GUIDELINES_FILE.url}
-                  download={GUIDELINES_FILE.name}
-                  onClick={closeDrawer}
-                >
+                <GuidelinesLink className="drawer-link" onClick={closeDrawer}>
                   Guidelines
-                </a>
+                </GuidelinesLink>
               </nav>
 
               <div className="drawer-foot">

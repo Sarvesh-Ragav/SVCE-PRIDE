@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "../../components/Modal";
 import { Api } from "../../lib/api";
-import { AREAS, CONFIG, GUIDELINES_FILE } from "../../lib/config";
+import GuidelinesLink from "../../components/GuidelinesLink";
+import { AREAS, CONFIG, nextYear, normalizeYear } from "../../lib/config";
 import { buildRows, importImpact, parseWorkbook } from "../../lib/kraImport";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -67,7 +68,8 @@ function formatWhen(iso) {
 /** HR: upload the guidelines workbook for the year, check it, and replace the appraisal forms. */
 export default function Import({ data, onImported }) {
   const input = useRef(null);
-  const [result, setResult] = useState(null); // { fileName, forms, errors, warnings, rows, impact }
+  const [result, setResult] = useState(null); // { file, fileName, forms, errors, warnings, rows }
+  const [yearText, setYearText] = useState("");
   const [reading, setReading] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -111,12 +113,8 @@ export default function Import({ data, onImported }) {
     try {
       const parsed = await parseWorkbook(await file.arrayBuffer());
       const rows = parsed.errors.length ? [] : buildRows(parsed.forms, data.limits);
-      setResult({
-        fileName: file.name,
-        ...parsed,
-        rows,
-        impact: rows.length ? importImpact(data, rows) : null
-      });
+      setYearText(parsed.year || CONFIG.academicYear);
+      setResult({ file, fileName: file.name, ...parsed, rows });
     } catch (err) {
       setError(err.message || "Unable to read this file.");
     } finally {
@@ -124,13 +122,27 @@ export default function Import({ data, onImported }) {
     }
   }
 
+  const year = normalizeYear(yearText);
+  const startsNewYear = Boolean(year) && year !== CONFIG.academicYear;
+  // A year that was imported before: going back to it keeps the scores people saved in it.
+  const returning = startsNewYear && history.some((row) => row.academic_year === year);
+  // Saved scores only matter when this replaces the year that is running now.
+  const impact = useMemo(() => {
+    if (!result?.rows.length) return null;
+    return importImpact(startsNewYear ? { ...data, entries: [] } : data, result.rows);
+  }, [result, data, startsNewYear]);
+
   async function runImport() {
     setImporting(true);
     setError("");
     try {
-      await Api.importKraForms(result.fileName, result.rows);
+      await Api.importKraForms(result.file, year, result.rows);
       await onImported();
-      setDone(`Imported ${result.fileName}. The new appraisal forms are in use now.`);
+      setDone(
+        startsNewYear
+          ? `Imported ${result.fileName}. Academic year ${year} is now active${returning ? "" : ", with the new forms. Check its dates on the Deadlines tab"}.`
+          : `Imported ${result.fileName}. The new appraisal forms are in use now.`
+      );
       setResult(null);
       setConfirming(false);
       loadHistory();
@@ -142,8 +154,7 @@ export default function Import({ data, onImported }) {
     }
   }
 
-  const canImport = result && !result.errors.length && result.forms.length > 0;
-  const impact = result?.impact;
+  const canImport = result && !result.errors.length && result.forms.length > 0 && Boolean(year);
 
   return (
     <>
@@ -178,8 +189,13 @@ export default function Import({ data, onImported }) {
           </li>
           <li>The scores on each sheet should add up to 100.</li>
           <li>
-            Importing replaces the forms for this year for everyone. Scores already saved are kept, and the effect
-            on them is shown before you confirm.
+            Pick the academic year the workbook is for. The same year as now replaces its forms. A new year (for
+            example {nextYear(CONFIG.academicYear)}) starts that year for everyone, with its deadlines moved forward
+            from this year.
+          </li>
+          <li>
+            Scores already saved are kept, and the effect on them is shown before you confirm. Staff download the
+            workbook you import from the Guidelines link.
           </li>
         </ul>
         <div className="import-actions">
@@ -187,9 +203,7 @@ export default function Import({ data, onImported }) {
           <button type="button" className="btn btn-primary" onClick={() => input.current?.click()} disabled={reading}>
             {reading ? "Reading…" : "Choose Excel workbook"}
           </button>
-          <a className="text-link" href={GUIDELINES_FILE.url} download={GUIDELINES_FILE.name}>
-            Download the current workbook as a template
-          </a>
+          <GuidelinesLink className="text-link">Download the current workbook as a template</GuidelinesLink>
         </div>
 
         {error ? <p className="form-error import-message">{error}</p> : null}
@@ -198,6 +212,41 @@ export default function Import({ data, onImported }) {
         {result ? (
           <div className="import-result">
             <h3 className="chart-title">{result.fileName}</h3>
+
+            <div className="import-year">
+              <label htmlFor="import-year-input">Academic year of this workbook</label>
+              <input
+                id="import-year-input"
+                type="text"
+                value={yearText}
+                onChange={(event) => setYearText(event.target.value)}
+                placeholder="2027–28"
+                inputMode="numeric"
+                maxLength={9}
+                aria-invalid={!year}
+              />
+              <button type="button" className="text-link" onClick={() => setYearText(CONFIG.academicYear)}>
+                Current ({CONFIG.academicYear})
+              </button>
+              <button type="button" className="text-link" onClick={() => setYearText(nextYear(CONFIG.academicYear))}>
+                Next ({nextYear(CONFIG.academicYear)})
+              </button>
+            </div>
+            {!year ? (
+              <p className="form-error">Enter the year as two consecutive years, like 2027–28.</p>
+            ) : returning ? (
+              <p className="admin-sub import-sub">
+                This switches back to academic year {year} and replaces its forms. Scores saved in {year} are kept,
+                and {CONFIG.academicYear} stays on record.
+              </p>
+            ) : startsNewYear ? (
+              <p className="admin-sub import-sub">
+                This starts academic year {year}. Staff will see empty forms for it, and {CONFIG.academicYear} stays
+                on record.
+              </p>
+            ) : (
+              <p className="admin-sub import-sub">This replaces the forms for {year}.</p>
+            )}
 
             {result.errors.length ? (
               <div className="import-box import-box-error" role="alert">
@@ -332,7 +381,7 @@ export default function Import({ data, onImported }) {
 
       <Modal
         open={confirming}
-        title="Replace the appraisal forms?"
+        title={startsNewYear ? `Start academic year ${year}?` : "Replace the appraisal forms?"}
         onClose={() => !importing && setConfirming(false)}
         actions={
           <>
@@ -346,8 +395,9 @@ export default function Import({ data, onImported }) {
         }
       >
         <p className="muted-copy">
-          The forms for AY {CONFIG.academicYear} will be replaced with the contents of {result?.fileName}. Everyone
-          sees the new lines and maximum scores straight away.
+          {startsNewYear
+            ? `Academic year ${year} becomes the active year, using the forms in ${result?.fileName}. Everyone sees it straight away${returning ? ", with the scores already saved in it" : ", with nothing filled in yet"}. ${CONFIG.academicYear} stays on record.`
+            : `The forms for AY ${year} will be replaced with the contents of ${result?.fileName}. Everyone sees the new lines and maximum scores straight away.`}
         </p>
       </Modal>
     </>

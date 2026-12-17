@@ -1,11 +1,12 @@
-import { CONFIG } from "./config";
+import { CONFIG, GUIDELINES_FILE, setAcademicYear } from "./config";
 import { buildForm, emptyEntries } from "./form";
 import { supabase } from "./supabase";
 
 const BUCKET = "appraisal-files";
+const GUIDELINES_BUCKET = "guidelines";
 let limitsPromise = null;
-const YEAR = CONFIG.academicYear;
-const YEAR_SLUG = YEAR.replace("–", "-");
+const year = () => CONFIG.academicYear;
+const yearSlug = () => year().replace("–", "-");
 
 export const FILE_LIMITS = {
   maxBytes: 25 * 1024,
@@ -46,7 +47,24 @@ async function currentUserId() {
   return id;
 }
 
+let guidelines = null; // { path, name } of the workbook HR imported for the active year
+
+/** Reads the active academic year and guidelines workbook that HR set. Needs a signed-in user. */
+async function loadSettings() {
+  const { data, error } = await supabase
+    .from("app_settings")
+    .select("active_year, guidelines_path, guidelines_name")
+    .maybeSingle();
+  if (error || !data) return; // keep the last known year rather than blocking sign-in
+  if (data.active_year && data.active_year !== CONFIG.academicYear) {
+    setAcademicYear(data.active_year);
+    limitsPromise = null;
+  }
+  guidelines = data.guidelines_path ? { path: data.guidelines_path, name: data.guidelines_name } : null;
+}
+
 async function fetchEmployee(userId) {
+  await loadSettings();
   const { data, error } = await supabase
     .from("staff_profiles")
     .select("staff_id, name, designation, department, email, mobile, date_of_joining, role")
@@ -125,7 +143,7 @@ export const Api = {
       .select(
         "goal_setting_opens, goal_setting_closes, achievement_opens, achievement_closes, hod_review_opens, hod_review_closes, principal_review_opens, principal_review_closes"
       )
-      .eq("academic_year", YEAR)
+      .eq("academic_year", year())
       .maybeSingle();
     if (error) throw apiError("Unable to load deadlines.", error);
     if (!data) return null;
@@ -155,7 +173,7 @@ export const Api = {
         principal_review_opens: d.principalReviewOpens,
         principal_review_closes: d.principalReviewCloses
       })
-      .eq("academic_year", YEAR)
+      .eq("academic_year", year())
       .select("academic_year");
     if (error) throw apiError("Unable to save deadlines.", error);
     // A write that row-level security refuses comes back as zero rows, not as an error.
@@ -183,10 +201,10 @@ export const Api = {
       pageAll(
         "appraisal_entries",
         "user_id, item_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score, updated_at",
-        (q) => q.eq("academic_year", YEAR).order("user_id").order("item_id")
+        (q) => q.eq("academic_year", year()).order("user_id").order("item_id")
       ),
       pageAll("appraisal_attachments", "id, user_id, item_id, file_name, file_size", (q) =>
-        q.eq("academic_year", YEAR).order("id")
+        q.eq("academic_year", year()).order("id")
       ),
       Api.getKraLimits()
     ]);
@@ -215,7 +233,7 @@ export const Api = {
         const { data, error } = await supabase
           .from("kra_limits")
           .select("designation, designation_order, item_id, sno, head, head_order, kra, target, area, max_score")
-          .eq("academic_year", YEAR)
+          .eq("academic_year", year())
           .order("designation_order")
           .order("designation")
           .order("head_order")
@@ -230,11 +248,62 @@ export const Api = {
     return limitsPromise;
   },
 
-  /** HR only: replace this year's appraisal forms with the rows read from an uploaded workbook. */
-  async importKraForms(fileName, rows) {
-    const { error } = await supabase.rpc("hr_import_kra", { p_year: YEAR, p_file_name: fileName, p_rows: rows });
+  /**
+   * HR only: replace the appraisal forms for `academicYear` with the rows read from an uploaded
+   * workbook, keep the workbook for staff to download, and make that year the active one.
+   */
+  async importKraForms(file, academicYear, rows) {
+    const path = `${academicYear.replace("–", "-")}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}-${safeFileName(file.name)}`;
+    const upload = await supabase.storage.from(GUIDELINES_BUCKET).upload(path, file, {
+      contentType: file.type || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    });
+    if (upload.error) throw apiError("Unable to store the workbook.", upload.error);
+
+    const { error } = await supabase.rpc("hr_import_kra", {
+      p_year: academicYear,
+      p_file_name: file.name,
+      p_rows: rows,
+      p_file_path: path
+    });
+    if (error) {
+      await supabase.storage.from(GUIDELINES_BUCKET).remove([path]);
+      throw apiError("Unable to import the workbook.", error);
+    }
     limitsPromise = null;
-    if (error) throw apiError("Unable to import the workbook.", error);
+    await loadSettings();
+  },
+
+  /** The year HR has made active (kept in step with the database). */
+  async refreshSettings() {
+    await loadSettings();
+    return CONFIG.academicYear;
+  },
+
+  /** Saves the guidelines workbook HR last imported; falls back to the bundled file before any import. */
+  async downloadGuidelines() {
+    let name = GUIDELINES_FILE.name;
+    let blob = null;
+    await loadSettings(); // pick up a workbook imported since this person signed in
+    if (guidelines) {
+      const { data } = await supabase.storage.from(GUIDELINES_BUCKET).download(guidelines.path);
+      if (data) {
+        blob = data;
+        name = guidelines.name || name;
+      }
+    }
+    if (!blob) {
+      const response = await fetch(GUIDELINES_FILE.url);
+      if (!response.ok) throw new Error("The guidelines file is not available.");
+      blob = await response.blob();
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10000);
   },
 
   /** HR only: earlier imports, newest first. */
@@ -259,7 +328,7 @@ export const Api = {
       .from("appraisal_entries")
       .select("item_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score")
       .eq("user_id", userId)
-      .eq("academic_year", YEAR);
+      .eq("academic_year", year());
     if (error) throw apiError("Unable to load appraisal.", error);
     const entries = emptyEntries(form);
     for (const row of data || []) {
@@ -275,7 +344,7 @@ export const Api = {
   async saveEntries(userId, entries, itemIds, fields) {
     if (!itemIds.length || !fields.length) return;
     const rows = itemIds.map((itemId) => {
-      const row = { user_id: userId, academic_year: YEAR, item_id: itemId };
+      const row = { user_id: userId, academic_year: year(), item_id: itemId };
       for (const field of fields) {
         const [column, convert] = COLUMN_FOR[field];
         row[column] = convert(entries[itemId][field]);
@@ -293,7 +362,7 @@ export const Api = {
       .from("appraisal_attachments")
       .select("id, item_id, file_path, file_name, file_size, mime_type, created_at")
       .eq("user_id", userId)
-      .eq("academic_year", YEAR)
+      .eq("academic_year", year())
       .order("created_at");
     if (error) throw apiError("Unable to load attachments.", error);
     const byItem = {};
@@ -316,7 +385,7 @@ export const Api = {
     if (!FILE_LIMITS.mimeTypes.includes(file.type)) {
       throw new Error(`${file.name}: only PDF files are allowed.`);
     }
-    const path = `${userId}/${YEAR_SLUG}/${itemId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+    const path = `${userId}/${yearSlug()}/${itemId}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
     const { error: uploadError } = await supabase.storage
       .from(BUCKET)
       .upload(path, file, { contentType: file.type, upsert: false });
@@ -326,7 +395,7 @@ export const Api = {
       .from("appraisal_attachments")
       .insert({
         user_id: userId,
-        academic_year: YEAR,
+        academic_year: year(),
         item_id: itemId,
         file_path: path,
         file_name: file.name,
@@ -383,7 +452,7 @@ export const Api = {
       supabase
         .from("appraisal_entries")
         .select("user_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score")
-        .eq("academic_year", YEAR),
+        .eq("academic_year", year()),
       Api.getKraLimits()
     ]);
     if (profiles.error) throw apiError("Unable to load faculty.", profiles.error);
