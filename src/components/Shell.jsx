@@ -121,7 +121,7 @@ export default function Shell() {
               </span>
             </button>
             <Link className="brand" to="/home">
-              <img src="/assets/svce-logo.jpg" alt="SVCE logo" width="44" height="44" />
+              <img src="/assets/svce-logo.png" alt="SVCE logo" height="38" />
               <span className="brand-text">
                 <span className="brand-name">
                   <span className="brand-full">Sri Venkateswara College of Engineering</span>

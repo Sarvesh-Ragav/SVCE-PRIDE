@@ -138,9 +138,8 @@ input.is-invalid {
   background: linear-gradient(90deg, transparent, var(--gold), var(--gold-bright), var(--gold), transparent);
 }
 .login-logo {
-  margin: 0 auto 16px; width: 88px; height: 88px;
-  border-radius: 50%; object-fit: cover;
-  box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(168, 135, 58, 0.55), 0 8px 20px rgba(7, 22, 40, 0.12);
+  margin: 0 auto 16px; height: 60px; width: auto; max-width: 100%;
+  object-fit: contain; display: block;
 }
 .login-college {
   font-family: var(--font-head); font-size: 19px; font-weight: 600;
@@ -198,8 +197,9 @@ input.is-invalid {
 }
 .brand { display: flex; align-items: center; gap: 14px; min-width: 0; color: inherit; text-decoration: none; }
 .brand img {
-  flex: none; border-radius: 50%; background: #fff;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 3px rgba(201, 168, 76, 0.45);
+  flex: none; height: 38px; width: auto; padding: 4px 8px;
+  border-radius: 8px; background: #fff; object-fit: contain;
+  box-shadow: 0 0 0 1px rgba(201, 168, 76, 0.45);
 }
 .brand-text { display: grid; min-width: 0; gap: 2px; }
 .brand-name {
@@ -717,7 +717,7 @@ input.is-invalid {
   .header-inner { flex-wrap: nowrap; padding-top: 10px; padding-bottom: 10px; }
   .header-lead { gap: 10px; }
   .brand { gap: 10px; }
-  .brand img { width: 36px; height: 36px; }
+  .brand img { height: 32px; width: auto; padding: 3px 6px; }
   .brand-name { font-size: 16px; }
   .brand-full { display: none; }
   .brand-short { display: inline; }
@@ -756,5 +756,5 @@ input.is-invalid {
   .form-actions .btn { width: 100%; }
   #form-error { text-align: left; }
   .login-card { padding: 32px 22px 26px; }
-  .login-logo { width: 76px; height: 76px; }
+  .login-logo { height: 50px; width: auto; }
 }

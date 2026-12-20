@@ -67,7 +67,7 @@ export default function Login() {
       >
         <motion.img
           className="login-logo"
-          src="/assets/svce-logo.jpg"
+          src="/assets/svce-logo.png"
           alt="SVCE logo"
           width="88"
           height="88"
