@@ -97,6 +97,32 @@ export function summarize(people) {
   };
 }
 
+/** True when every stage that applies to the person is fully filled in. */
+export function appraisalComplete(p) {
+  const full = (key) => p.totalItems > 0 && p.counts[key] >= p.totalItems;
+  return full("goals") && full("achievements") && (!p.hodApplies || full("hod")) && full("principal");
+}
+
+/** Completed / In progress slices for the Overview pie, each with its people grouped by department. */
+export function completionSlices(people) {
+  const appraised = people.filter((p) => p.appraised && p.totalItems > 0);
+  return [
+    { key: "complete", label: "Completed", list: appraised.filter(appraisalComplete) },
+    { key: "progress", label: "In progress", list: appraised.filter((p) => !appraisalComplete(p)) }
+  ].map((slice) => {
+    const byDept = new Map();
+    for (const p of slice.list) {
+      const name = p.department || "Unassigned";
+      if (!byDept.has(name)) byDept.set(name, []);
+      byDept.get(name).push(p);
+    }
+    const departments = [...byDept]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, list]) => ({ name, people: list.slice().sort((a, b) => a.name.localeCompare(b.name)) }));
+    return { key: slice.key, label: slice.label, count: slice.list.length, total: appraised.length, departments };
+  });
+}
+
 export function departmentRows(people) {
   const names = [...new Set(people.filter((p) => p.appraised).map((p) => p.department || "Unassigned"))].sort();
   return names.map((name) => ({

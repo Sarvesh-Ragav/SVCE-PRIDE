@@ -1,5 +1,6 @@
 import { departmentRows, summarize } from "../../lib/reports";
 import { formatDate } from "../../lib/phases";
+import CompletionPie from "./CompletionPie";
 
 const STATE_PILL = {
   open: ["info", "Open now"],
@@ -43,6 +44,8 @@ export default function Overview({ people, phases }) {
         <Stat label="HOD Review" value={all.hod} total={all.hodTargets} hint="Faculty fully scored by their HOD" />
         <Stat label="Principal Review" value={all.principal} total={all.people} hint="Staff fully scored by the Principal" />
       </div>
+
+      <CompletionPie people={people} />
 
       <section className="panel" aria-label="Timelines">
         <h2 className="section-title">Timelines</h2>
