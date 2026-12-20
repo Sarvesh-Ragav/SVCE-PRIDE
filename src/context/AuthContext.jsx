@@ -5,6 +5,27 @@ import { supabase } from "../lib/supabase";
 const AuthContext = createContext(null);
 
 const BOOT_TIMEOUT_MS = 4000;
+const CACHE_KEY = "svce_pride_employee";
+
+function readCachedEmployee(userId) {
+  try {
+    const raw = sessionStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.userId === userId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedEmployee(profile) {
+  try {
+    if (profile) sessionStorage.setItem(CACHE_KEY, JSON.stringify(profile));
+    else sessionStorage.removeItem(CACHE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 function withTimeout(promise, ms) {
   return Promise.race([
@@ -23,14 +44,21 @@ export function AuthProvider({ children }) {
     setSession(nextSession);
     if (!nextSession) {
       setEmployee(null);
+      writeCachedEmployee(null);
       return;
+    }
+    const cached = readCachedEmployee(nextSession.user.id);
+    if (cached) {
+      setEmployee(cached);
+      setBooting(false);
     }
     try {
       const profile = await Api.getEmployee(nextSession.user.id);
       setEmployee(profile);
+      writeCachedEmployee(profile);
       setError("");
     } catch (err) {
-      setEmployee(null);
+      if (!cached) setEmployee(null);
       setError(err.message || "Unable to load staff profile.");
     }
   }, []);
@@ -78,11 +106,13 @@ export function AuthProvider({ children }) {
     const { session: nextSession, employee: profile } = await Api.login(staffId, password);
     setSession(nextSession);
     setEmployee(profile);
+    writeCachedEmployee(profile);
     return profile;
   }, []);
 
   const logout = useCallback(async () => {
     setError("");
+    writeCachedEmployee(null);
     try {
       await Api.logout();
     } catch {

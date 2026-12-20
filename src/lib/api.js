@@ -67,8 +67,8 @@ async function loadSettings() {
 }
 
 async function fetchEmployee(userId) {
-  await loadSettings();
-  const [profileRes, reviewersRes] = await Promise.all([
+  const [, profileRes, reviewersRes] = await Promise.all([
+    loadSettings(),
     supabase
       .from("staff_profiles")
       .select("staff_id, name, designation, department, email, mobile, date_of_joining, role, photo_url")
