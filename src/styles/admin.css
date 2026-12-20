@@ -231,6 +231,18 @@ select.admin-input { appearance: auto; }
 }
 
 /* Overall completion pie */
+.pie-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.pie-header .section-title { margin-bottom: 0; }
+.pie-filter select {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fffdf6;
+  color: var(--navy);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+}
 .pie-layout { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; }
 .pie-box { position: relative; flex: none; }
 .pie-box svg { display: block; overflow: visible; }

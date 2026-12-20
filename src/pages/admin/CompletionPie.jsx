@@ -18,7 +18,15 @@ function arc(start, end) {
 
 /** Overall completion pie: hover a slice for the department counts, click it for the names. */
 export default function CompletionPie({ people }) {
-  const slices = completionSlices(people);
+  const [department, setDepartment] = useState("all");
+  const allSlices = completionSlices(people);
+  const departments = Array.from(
+    new Set(allSlices.flatMap((s) => s.departments.map((d) => d.name)))
+  ).sort((a, b) => a.localeCompare(b));
+
+  const activeDept = departments.includes(department) ? department : "all";
+  const filtered = activeDept === "all" ? people : people.filter((p) => (p.department || "Unassigned") === activeDept);
+  const slices = activeDept === "all" ? allSlices : completionSlices(filtered);
   const total = slices[0]?.total || 0;
   const box = useRef(null);
   const [hover, setHover] = useState(null); // { key, x, y }
@@ -26,6 +34,7 @@ export default function CompletionPie({ people }) {
 
   const hovered = slices.find((s) => s.key === hover?.key);
   const opened = slices.find((s) => s.key === open);
+  const heading = activeDept === "all" ? "Overall completion" : `${activeDept} completion`;
 
   function track(key) {
     return (event) => {
@@ -49,14 +58,36 @@ export default function CompletionPie({ people }) {
     });
 
   return (
-    <section className="panel" aria-label="Overall completion">
-      <h2 className="section-title">Overall completion</h2>
+    <section className="panel" aria-label={heading}>
+      <div className="pie-header">
+        <h2 className="section-title">{heading}</h2>
+        {departments.length > 1 ? (
+          <label className="pie-filter">
+            <span className="sr-only">Filter by department</span>
+            <select
+              value={activeDept}
+              onChange={(e) => {
+                setDepartment(e.target.value);
+                setHover(null);
+                setOpen(null);
+              }}
+            >
+              <option value="all">All departments (Overall)</option>
+              {departments.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+      </div>
       {total === 0 ? (
         <p className="null-copy">No appraisals yet.</p>
       ) : (
         <div className="pie-layout">
           <div className="pie-box" ref={box} onMouseLeave={() => setHover(null)}>
-            <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} role="img" aria-label="Overall completion">
+            <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} role="img" aria-label={heading}>
               {shapes.map(({ slice, start, end }) => {
                 const props = {
                   className: `pie-slice pie-${slice.key}${hover?.key === slice.key ? " is-hover" : ""}`,
