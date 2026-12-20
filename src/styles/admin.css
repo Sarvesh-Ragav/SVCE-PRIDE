@@ -243,7 +243,7 @@ select.admin-input { appearance: auto; }
   font-size: 13.5px;
   font-weight: 600;
 }
-.pie-layout { display: flex; align-items: center; gap: 36px; flex-wrap: wrap; }
+.pie-layout { display: flex; align-items: center; justify-content: center; gap: 56px; flex-wrap: wrap; padding: 8px 0; }
 .pie-box { position: relative; flex: none; }
 .pie-box svg { display: block; overflow: visible; }
 .pie-slice { stroke: #fffdf6; stroke-width: 2; cursor: pointer; transition: transform .15s ease, filter .15s ease; transform-origin: 110px 110px; outline: none; }
