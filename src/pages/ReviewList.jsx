@@ -63,7 +63,11 @@ export default function ReviewList() {
   const scoreKey = employee.role === "hod" ? "hod" : "principal";
   const scoreLabel = employee.role === "hod" ? "HOD scored" : "Principal scored";
   const scope = employee.role === "hod" ? "Your team" : "All staff and HODs";
-  const stageInfo = STAGES.find((s) => s.key === stage) || STAGES[0];
+  const visibleStages = STAGES.filter((s) =>
+    employee.role === "hod" ? s.key !== "principal_review" : s.key !== "hod_review"
+  );
+  const stageInfo = visibleStages.find((s) => s.key === stage) || visibleStages[0];
+  const canBulkReview = stage === "goal_setting" || stage === "mid_course" || stage === "achievement";
   const stageReviewed = reviewed[stage] || new Set();
   const allSelected = faculty.length > 0 && faculty.every((p) => selected.has(p.userId));
 
@@ -120,7 +124,7 @@ export default function ReviewList() {
       </p>
 
       <div className="review-stage-tabs" role="tablist" aria-label="Process stage">
-        {STAGES.map((s) => (
+        {visibleStages.map((s) => (
           <button
             key={s.key}
             type="button"
@@ -140,30 +144,32 @@ export default function ReviewList() {
         </section>
       ) : (
         <>
-          <div className="review-bulk-bar panel">
-            <label className="review-select-all">
-              <input type="checkbox" checked={allSelected} onChange={toggleAll} />
-              <span>Select all ({faculty.length})</span>
-            </label>
-            <div className="review-bulk-actions">
-              {notice ? <span className="review-bulk-notice">{notice}</span> : null}
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={saving || selected.size === 0}
-                onClick={reviewSelected}
-              >
-                {saving
-                  ? "Reviewing…"
-                  : `Review ${selected.size === faculty.length ? "all" : "selected"} (${selected.size})`}
-              </button>
+          {canBulkReview ? (
+            <div className="review-bulk-bar panel">
+              <label className="review-select-all">
+                <input type="checkbox" checked={allSelected} onChange={toggleAll} />
+                <span>Select all ({faculty.length})</span>
+              </label>
+              <div className="review-bulk-actions">
+                {notice ? <span className="review-bulk-notice">{notice}</span> : null}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={saving || selected.size === 0}
+                  onClick={reviewSelected}
+                >
+                  {saving
+                    ? "Reviewing…"
+                    : `Review ${selected.size === faculty.length ? "all" : "selected"} (${selected.size})`}
+                </button>
+              </div>
             </div>
-          </div>
+          ) : null}
 
           <ul className="review-list">
             {faculty.map((person, index) => {
-              const isReviewed = stageReviewed.has(person.userId);
-              const isChecked = selected.has(person.userId);
+              const isReviewed = canBulkReview && stageReviewed.has(person.userId);
+              const isChecked = canBulkReview && selected.has(person.userId);
               return (
                 <motion.li
                   key={person.userId}
@@ -172,13 +178,15 @@ export default function ReviewList() {
                   transition={{ delay: Math.min(index, 8) * 0.03, duration: 0.25 }}
                 >
                   <div className={`review-card panel${isChecked ? " is-selected" : ""}`}>
-                    <label className="review-check" aria-label={`Select ${person.name}`}>
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleOne(person.userId)}
-                      />
-                    </label>
+                    {canBulkReview ? (
+                      <label className="review-check" aria-label={`Select ${person.name}`}>
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleOne(person.userId)}
+                        />
+                      </label>
+                    ) : null}
                     <Link className="review-card-link" to={`/review/${person.userId}/A`}>
                       <div className="review-card-who">
                         <h2>

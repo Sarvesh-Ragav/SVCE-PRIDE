@@ -1,5 +1,5 @@
 export const CONFIG = {
-  academicYear: "2026–27",
+  academicYear: "2027–28",
   supabaseUrl: "https://jtxbzyxepguqazxmxezg.supabase.co",
   supabaseAnonKey: "sb_publishable_gvYGeQ1GP-DSGBqNvYny5w_uOEpisee"
 };
