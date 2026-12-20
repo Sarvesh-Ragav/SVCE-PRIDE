@@ -234,11 +234,6 @@ function ReviewerHome({ employee }) {
             <Link className="btn btn-primary" to="/review">
               Open Faculty Reviews
             </Link>
-            {employee.role === "hod" ? (
-              <Link className="btn btn-outline" to="/appraisal/A">
-                My Self Appraisal
-              </Link>
-            ) : null}
           </div>
         </motion.section>
 

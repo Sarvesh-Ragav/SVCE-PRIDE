@@ -525,6 +525,37 @@ export const Api = {
     }));
   },
 
+  async listStageReviews() {
+    const { data, error } = await supabase
+      .from("stage_reviews")
+      .select("user_id, stage")
+      .eq("academic_year", year());
+    if (error) throw apiError("Unable to load stage reviews.", error);
+    const byStage = {};
+    for (const row of data || []) {
+      if (!byStage[row.stage]) byStage[row.stage] = new Set();
+      byStage[row.stage].add(row.user_id);
+    }
+    return byStage;
+  },
+
+  async markStageReviewed(stage, userIds) {
+    if (!userIds.length) return;
+    const me = await currentUserId();
+    const now = new Date().toISOString();
+    const rows = userIds.map((userId) => ({
+      user_id: userId,
+      academic_year: year(),
+      stage,
+      reviewed_by: me,
+      reviewed_at: now
+    }));
+    const { error } = await supabase
+      .from("stage_reviews")
+      .upsert(rows, { onConflict: "user_id,academic_year,stage" });
+    if (error) throw apiError("Unable to save review.", error);
+  },
+
   async getPastReports() {
     const { data, error } = await supabase
       .from("past_reports")

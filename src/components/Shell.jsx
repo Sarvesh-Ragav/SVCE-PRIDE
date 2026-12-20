@@ -88,7 +88,7 @@ export default function Shell() {
 
   const closeDrawer = () => setDrawerOpen(false);
   const isHr = employee.role === "hr";
-  const hasOwnAppraisal = employee.role === "staff" || employee.role === "hod";
+  const hasOwnAppraisal = employee.role === "staff";
   const canReview = employee.role === "hod" || employee.role === "principal";
   const shortRole =
     employee.role === "hod"
@@ -187,8 +187,8 @@ export default function Shell() {
                     <MenuLink to="/admin/staff" onNavigate={closeDrawer}>
                       Staff
                     </MenuLink>
-                    <MenuLink to="/admin/deadlines" onNavigate={closeDrawer}>
-                      Deadlines
+                    <MenuLink to="/admin/timelines" onNavigate={closeDrawer}>
+                      Timelines
                     </MenuLink>
                     <MenuLink to="/admin/reports" onNavigate={closeDrawer}>
                       Reports

@@ -33,7 +33,7 @@ function RoleGate({ allow, children }) {
   return children;
 }
 
-const STAFF = ["staff", "hod"]; // people who fill in their own appraisal
+const STAFF = ["staff"]; // people who fill in their own appraisal
 const REVIEWERS = ["hod", "principal"];
 const HR = ["hr"];
 
