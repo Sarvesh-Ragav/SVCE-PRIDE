@@ -29,6 +29,12 @@ function PhaseStrip({ phases }) {
   );
 }
 
+const SUMMARY_COLUMNS = [
+  { key: "goalAchievement", label: "Self Score" },
+  { key: "hodScore", label: "Score by HOD" },
+  { key: "principalScore", label: "Final Score by Principal" }
+];
+
 function SummaryView({ subject, entries, form }) {
   const finals = Calc.finalTotals(form, entries);
   const areas = Calc.areaTotals(form, entries);
@@ -88,7 +94,7 @@ function SummaryView({ subject, entries, form }) {
               <tr>
                 <th scope="col">Head</th>
                 <th scope="col">Maximum</th>
-                {COLUMNS.map((column) => (
+                {SUMMARY_COLUMNS.map((column) => (
                   <th scope="col" key={column.key}>
                     {column.label}
                   </th>
@@ -102,7 +108,7 @@ function SummaryView({ subject, entries, form }) {
                   <tr key={category.code}>
                     <th scope="row">{category.name}</th>
                     <td>{Calc.maxOf(category.items)}</td>
-                    {COLUMNS.map((column) => (
+                    {SUMMARY_COLUMNS.map((column) => (
                       <td key={column.key}>{Calc.format(totals[column.key])}</td>
                     ))}
                   </tr>
@@ -113,7 +119,7 @@ function SummaryView({ subject, entries, form }) {
               <tr>
                 <th scope="row">Total</th>
                 <td>{form.total}</td>
-                {COLUMNS.map((column) => (
+                {SUMMARY_COLUMNS.map((column) => (
                   <td key={column.key}>{Calc.format(finals[column.key])}</td>
                 ))}
               </tr>
@@ -122,6 +128,7 @@ function SummaryView({ subject, entries, form }) {
         </div>
       </section>
 
+      {/* Score by area table commented out for now — uncomment to restore.
       <section className="panel" aria-labelledby="areas-heading">
         <h2 id="areas-heading" className="section-title">
           Score by area
@@ -132,7 +139,7 @@ function SummaryView({ subject, entries, form }) {
               <tr>
                 <th scope="col">Area</th>
                 <th scope="col">Maximum</th>
-                {COLUMNS.map((column) => (
+                {SUMMARY_COLUMNS.map((column) => (
                   <th scope="col" key={column.key}>
                     {column.label}
                   </th>
@@ -144,7 +151,7 @@ function SummaryView({ subject, entries, form }) {
                 <tr key={area.key}>
                   <th scope="row">{area.label}</th>
                   <td>{Calc.maxOf(form.items.filter((item) => item.area === area.key))}</td>
-                  {COLUMNS.map((column) => (
+                  {SUMMARY_COLUMNS.map((column) => (
                     <td key={column.key}>{Calc.format(areas[area.key][column.key])}</td>
                   ))}
                 </tr>
@@ -154,7 +161,7 @@ function SummaryView({ subject, entries, form }) {
               <tr>
                 <th scope="row">Total</th>
                 <td>{form.total}</td>
-                {COLUMNS.map((column) => (
+                {SUMMARY_COLUMNS.map((column) => (
                   <td key={column.key}>{Calc.format(finals[column.key])}</td>
                 ))}
               </tr>
@@ -162,6 +169,7 @@ function SummaryView({ subject, entries, form }) {
           </table>
         </div>
       </section>
+      */}
     </>
   );
 }

@@ -280,33 +280,38 @@ export default function ItemTable({
                 </span>
               </div>
 
-              {columns.map((column) => (
-                <label className={`it-cell${column.access.editable ? "" : " is-locked"}`} key={column.key} role="cell">
-                  <span className="it-label">
-                    {column.short}
-                    {column.access.editable ? "" : " (locked)"}
-                  </span>
-                  <input
-                    type="number"
-                    min={column.key === "goalSetting" ? 1 : 0}
-                    max={item.max}
-                    step={column.key === "goalSetting" ? 1 : "any"}
-                    inputMode={column.key === "goalSetting" ? "numeric" : "decimal"}
-                    data-item={item.id}
-                    data-column={column.key}
-                    data-row={row}
-                    disabled={!column.access.editable}
-                    value={entry[column.key]}
-                    placeholder={column.access.editable ? `${column.key === "goalSetting" ? 1 : 0}–${item.max}` : "—"}
-                    title={invalid[item.id]?.[column.key] || column.access.note}
-                    aria-label={`Item ${row + 1} ${column.label}`}
-                    className={invalid[item.id]?.[column.key] ? "is-invalid" : undefined}
-                    onChange={(event) => onChange(item.id, column.key, event.target.value)}
-                    onFocus={(event) => event.target.select()}
-                    onKeyDown={(event) => handleKeyDown(event, column.key)}
-                  />
-                </label>
-              ))}
+              {columns.map((column) => {
+                const isFixedGoal = column.key === "goalSetting";
+                const editable = !isFixedGoal && column.access.editable;
+                return (
+                  <label className={`it-cell${editable ? "" : " is-locked"}`} key={column.key} role="cell">
+                    <span className="it-label">
+                      {column.short}
+                      {isFixedGoal ? " (fixed)" : editable ? "" : " (locked)"}
+                    </span>
+                    <input
+                      type="number"
+                      min={isFixedGoal ? item.max : 0}
+                      max={item.max}
+                      step={isFixedGoal ? 1 : "any"}
+                      inputMode={isFixedGoal ? "numeric" : "decimal"}
+                      data-item={item.id}
+                      data-column={column.key}
+                      data-row={row}
+                      disabled={!editable}
+                      readOnly={isFixedGoal}
+                      value={isFixedGoal ? item.max : entry[column.key]}
+                      placeholder={editable ? `0–${item.max}` : "—"}
+                      title={isFixedGoal ? `Fixed at maximum score (${item.max})` : invalid[item.id]?.[column.key] || column.access.note}
+                      aria-label={`Item ${row + 1} ${column.label}`}
+                      className={!isFixedGoal && invalid[item.id]?.[column.key] ? "is-invalid" : undefined}
+                      onChange={isFixedGoal ? undefined : (event) => onChange(item.id, column.key, event.target.value)}
+                      onFocus={(event) => event.target.select()}
+                      onKeyDown={(event) => handleKeyDown(event, column.key)}
+                    />
+                  </label>
+                );
+              })}
 
               <div className="it-details-cell" role="cell">
                 <button
@@ -364,7 +369,7 @@ export default function ItemTable({
         {columns.map((column) => (
           <output key={column.key} role="cell" aria-label={`${column.label} total`}>
             <span className="it-foot-short">{column.short}</span>
-            {Calc.format(totals[column.key])}
+            {Calc.format(column.key === "goalSetting" ? Calc.maxOf(category.items) : totals[column.key])}
           </output>
         ))}
         <span className="it-foot-spacer" />
