@@ -43,7 +43,7 @@ function EmployeeDetails({ employee }) {
   );
 }
 
-function DeadlinesCard({ rows, error }) {
+function DeadlinesCard({ rows, error, actions }) {
   return (
     <motion.section
       className="panel dash-deadlines"
@@ -65,6 +65,8 @@ function DeadlinesCard({ rows, error }) {
       </ul>
 
       {error ? <p className="form-error">{error}</p> : null}
+
+      {actions ? <div className="dash-status-actions">{actions}</div> : null}
 
       <div className="dash-deadline-links">
         <GuidelinesLink className="text-link">Appraisal Guidelines</GuidelinesLink>
@@ -116,7 +118,20 @@ function StaffHome({ employee }) {
         </div>
       </motion.section>
 
-      <DeadlinesCard rows={dash.deadlineRows} error={error} />
+      <DeadlinesCard
+        rows={dash.deadlineRows}
+        error={error}
+        actions={
+          <>
+            <Link className="btn btn-primary" to="/appraisal/A">
+              Open Appraisal Portal
+            </Link>
+            <Link className="btn btn-outline" to="/reports">
+              Past Year Reports
+            </Link>
+          </>
+        }
+      />
     </div>
   );
 }
