@@ -61,7 +61,7 @@ export default function CompletionPie({ people }) {
     <section className="panel" aria-label={heading}>
       <div className="pie-header">
         <h2 className="section-title">{heading}</h2>
-        {departments.length > 1 ? (
+        {departments.length > 0 ? (
           <label className="pie-filter">
             <span className="sr-only">Filter by department</span>
             <select
