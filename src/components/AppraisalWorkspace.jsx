@@ -56,16 +56,20 @@ function SummaryView({ subject, entries, form }) {
             <dd>{subject.department}</dd>
           </div>
           <div>
-            <dt>Mobile Number</dt>
-            <dd>{subject.mobile || "—"}</dd>
-          </div>
-          <div>
             <dt>Email</dt>
             <dd>{subject.email}</dd>
           </div>
           <div>
             <dt>Date of Joining</dt>
             <dd>{formatDate(subject.dateOfJoining) || "—"}</dd>
+          </div>
+          <div>
+            <dt>Appraiser Name</dt>
+            <dd>{subject.appraiserName || "—"}</dd>
+          </div>
+          <div>
+            <dt>Reviewer</dt>
+            <dd>{subject.reviewerName || "—"}</dd>
           </div>
           <div>
             <dt>Academic Year</dt>

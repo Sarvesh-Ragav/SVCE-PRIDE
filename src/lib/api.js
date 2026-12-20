@@ -23,7 +23,7 @@ function apiError(fallback, error) {
   return new Error(message || fallback);
 }
 
-function toEmployee(row, userId) {
+function toEmployee(row, userId, reviewers) {
   return {
     userId,
     role: row.role || "staff",
@@ -34,6 +34,8 @@ function toEmployee(row, userId) {
     email: row.email,
     mobile: row.mobile || null,
     dateOfJoining: row.date_of_joining || null,
+    appraiserName: reviewers?.appraiser_name || null,
+    reviewerName: reviewers?.reviewer_name || null,
     academicYear: CONFIG.academicYear
   };
 }
@@ -65,13 +67,17 @@ async function loadSettings() {
 
 async function fetchEmployee(userId) {
   await loadSettings();
-  const { data, error } = await supabase
-    .from("staff_profiles")
-    .select("staff_id, name, designation, department, email, mobile, date_of_joining, role")
-    .eq("id", userId)
-    .single();
-  if (error) throw apiError("Staff record not found.", error);
-  return toEmployee(data, userId);
+  const [profileRes, reviewersRes] = await Promise.all([
+    supabase
+      .from("staff_profiles")
+      .select("staff_id, name, designation, department, email, mobile, date_of_joining, role")
+      .eq("id", userId)
+      .single(),
+    supabase.rpc("appraiser_and_reviewer", { p_user_id: userId })
+  ]);
+  if (profileRes.error) throw apiError("Staff record not found.", profileRes.error);
+  const reviewers = Array.isArray(reviewersRes.data) ? reviewersRes.data[0] : reviewersRes.data;
+  return toEmployee(profileRes.data, userId, reviewers);
 }
 
 const text = (value) => (value == null ? "" : String(value));

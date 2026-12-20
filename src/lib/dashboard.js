@@ -51,12 +51,12 @@ export function buildStaffDashboard({ employee, phases, entries, form }) {
   ];
 
   const rows = [
-    ["goalSetting", "Goal Setting", phases.goalSetting, cycleSteps[0].done],
-    ["goalAchievement", "Goal Achievement", phases.achievement, cycleSteps[1].done],
-    ["hodReview", "HOD Review", phases.hodReview, hod.total > 0 && hod.filled === hod.total],
+    ["goalSetting", "Timeline for Goal Setting", phases.goalSetting, cycleSteps[0].done],
+    ["goalAchievement", "Timeline for Goal Achievement", phases.achievement, cycleSteps[1].done],
+    ["hodReview", "Timeline for HOD Review", phases.hodReview, hod.total > 0 && hod.filled === hod.total],
     [
       "principalReview",
-      "Principal Review",
+      "Timeline for Principal Review",
       phases.principalReview,
       principal.total > 0 && principal.filled === principal.total
     ]
@@ -85,10 +85,10 @@ export function buildReviewerDashboard({ employee, phases, faculty }) {
   const reviewed = faculty.filter((f) => f[own] >= f.totalItems).length;
 
   const rows = [
-    ["goalSetting", "Goal Setting", phases.goalSetting],
-    ["goalAchievement", "Goal Achievement", phases.achievement],
-    ["hodReview", "HOD Review", phases.hodReview],
-    ["principalReview", "Principal Review", phases.principalReview]
+    ["goalSetting", "Timeline for Goal Setting", phases.goalSetting],
+    ["goalAchievement", "Timeline for Goal Achievement", phases.achievement],
+    ["hodReview", "Timeline for HOD Review", phases.hodReview],
+    ["principalReview", "Timeline for Principal Review", phases.principalReview]
   ];
   const deadlineRows = rows.map(([key, label, phase]) => ({
     key,

@@ -4,10 +4,8 @@ import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Api } from "../lib/api";
 import { buildForm, emptyEntries } from "../lib/form";
-import { CONFIG } from "../lib/config";
 import { buildReviewerDashboard, buildStaffDashboard } from "../lib/dashboard";
 import { formatDate, getPhases } from "../lib/phases";
-import CheckIcon from "../components/CheckIcon";
 import GuidelinesLink from "../components/GuidelinesLink";
 
 function StatusPill({ tone, children }) {
@@ -27,10 +25,11 @@ function EmployeeDetails({ employee }) {
     ["Employee Name", employee.name],
     ["Employee Code", employee.id],
     ["Designation", employee.designation],
-    ["Mobile Number", employee.mobile],
     ["Email ID", employee.email],
     ["Department", employee.department],
-    ["Date of Joining", formatDate(employee.dateOfJoining)]
+    ["Date of Joining", formatDate(employee.dateOfJoining)],
+    ["Appraiser Name", employee.appraiserName],
+    ["Reviewer", employee.reviewerName]
   ];
   return (
     <dl className="dash-details" aria-label="Employee details">
@@ -117,58 +116,7 @@ function StaffHome({ employee }) {
         </div>
       </motion.section>
 
-      <div className="dash-mid-grid">
-        <motion.section
-          className="panel dash-status"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05, duration: 0.35 }}
-        >
-          <div className="dash-status-head">
-            <h2 className="dash-card-title">SVCE PRIDE</h2>
-            <span className="cycle-badge">Academic Year {CONFIG.academicYear}</span>
-          </div>
-
-          <div className="cycle-track" aria-label="Appraisal cycle progress">
-            {dash.cycleSteps.map((step) => {
-              const isCurrent = !step.done && !step.empty;
-              return (
-                <div
-                  key={step.key}
-                  className={`cycle-step${step.done ? " is-done" : ""}${isCurrent ? " is-current" : ""}${
-                    step.empty ? " is-empty" : ""
-                  }`}
-                >
-                  <div className="cycle-node">
-                    {step.done ? (
-                      <CheckIcon />
-                    ) : step.progress != null ? (
-                      <span className="cycle-progress">{step.progress}%</span>
-                    ) : (
-                      <span className="cycle-empty-dot" aria-hidden="true" />
-                    )}
-                  </div>
-                  <div className="cycle-copy">
-                    <p className="cycle-label">{step.label}</p>
-                    <p className="cycle-hint">{step.status}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="dash-status-actions">
-            <Link className="btn btn-primary" to="/appraisal/A">
-              Open Appraisal Portal
-            </Link>
-            <Link className="btn btn-outline" to="/reports">
-              Past Year Reports
-            </Link>
-          </div>
-        </motion.section>
-
-        <DeadlinesCard rows={dash.deadlineRows} error={error} />
-      </div>
+      <DeadlinesCard rows={dash.deadlineRows} error={error} />
     </div>
   );
 }
