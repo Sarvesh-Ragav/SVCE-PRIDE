@@ -13,6 +13,7 @@ function formatSize(bytes) {
 function Details({
   item,
   entry,
+  canEditMidCourse,
   canEdit,
   attachments,
   uploading,
@@ -23,6 +24,7 @@ function Details({
   onPreview
 }) {
   const fileInput = useRef(null);
+  const midCourse = entry.midCourseText || "";
   const text = entry.achievementText;
   // Locked and empty: show the controls greyed out so the layout is visible before the window opens.
   const canPreview = !canEdit && attachments.length === 0;
@@ -30,6 +32,33 @@ function Details({
     <div className="it-detail" id={`details-${item.id}`}>
       <div className="it-detail-text">
         <div className="achievement-head">
+          <h4 id={`mid-${item.id}`}>Mid-Course Review</h4>
+        </div>
+        {canEditMidCourse ? (
+          <>
+            <textarea
+              aria-labelledby={`mid-${item.id}`}
+              rows={2}
+              maxLength={300}
+              placeholder="Short mid-course note"
+              value={midCourse}
+              onChange={(event) => onChange("midCourseText", event.target.value)}
+            />
+            <p className="char-count">{midCourse.length} / 300</p>
+          </>
+        ) : midCourse.trim() ? (
+          <p className="achievement-text">{midCourse}</p>
+        ) : (
+          <textarea
+            aria-labelledby={`mid-${item.id}`}
+            rows={2}
+            disabled
+            value=""
+            readOnly
+          />
+        )}
+
+        <div className="achievement-head" style={{ marginTop: 14 }}>
           <h4 id={`ach-${item.id}`}>Achievements &amp; work completed</h4>
         </div>
         {canEdit ? (
@@ -166,10 +195,14 @@ export default function ItemTable({
     [access]
   );
   const totals = Calc.categoryTotals(category, entries);
+  const canEditMidCourse = Boolean(access.midCourse?.editable);
   const canEditDetails = access.achievement.editable;
+  const canEditAnyDetail = canEditMidCourse || canEditDetails;
 
   const hasDetails = (item) =>
-    entries[item.id].achievementText.trim() !== "" || (attachments[item.id] || []).length > 0;
+    (entries[item.id].midCourseText || "").trim() !== "" ||
+    entries[item.id].achievementText.trim() !== "" ||
+    (attachments[item.id] || []).length > 0;
   const expandable = category.items;
   const allOpen = expandable.length > 0 && expandable.every((item) => expanded.has(item.id));
 
@@ -287,7 +320,7 @@ export default function ItemTable({
                   <span>
                     {open
                       ? "Hide"
-                      : canEditDetails
+                      : canEditAnyDetail
                         ? hasDetails(item)
                           ? "Edit"
                           : "Add"
@@ -309,6 +342,7 @@ export default function ItemTable({
               <Details
                 item={item}
                 entry={entry}
+                canEditMidCourse={canEditMidCourse}
                 canEdit={canEditDetails}
                 attachments={files}
                 uploading={uploadingItem === item.id}

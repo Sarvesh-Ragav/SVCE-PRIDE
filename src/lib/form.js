@@ -37,7 +37,7 @@ export function buildForm(designation, rows) {
 }
 
 export function emptyEntry() {
-  return { goalSetting: "", goalAchievement: "", achievementText: "", hodScore: "", principalScore: "" };
+  return { goalSetting: "", midCourseText: "", goalAchievement: "", achievementText: "", hodScore: "", principalScore: "" };
 }
 
 export function emptyEntries(form) {

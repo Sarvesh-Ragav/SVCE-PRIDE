@@ -19,7 +19,7 @@ const NUMERIC_FIELDS = ["goalSetting", "goalAchievement", "hodScore", "principal
 function PhaseStrip({ phases }) {
   return (
     <ul className="phase-strip" aria-label="Appraisal windows">
-      {[phases.goalSetting, phases.achievement, phases.hodReview, phases.principalReview].map((phase) => (
+      {[phases.goalSetting, phases.midCourse, phases.achievement, phases.hodReview, phases.principalReview].map((phase) => (
         <li key={phase.label} className={`phase-chip is-${phase.state}`}>
           <span className="phase-chip-label">{phase.label}</span>
           <span className="phase-chip-hint">{phase.hint}</span>

@@ -53,6 +53,7 @@ function FacultyView({ person }) {
   ];
   const stages = [
     ["Goal Setting", person.counts.goals, true],
+    ["Mid-Course Review", person.counts.midCourse, true],
     ["Goal Achievement", person.counts.achievements, true],
     ["HOD Score", person.counts.hod, person.hodApplies],
     ["Principal Score", person.counts.principal, true]
@@ -248,6 +249,7 @@ export default function Staff({ people }) {
               <th scope="col">Role</th>
               <th scope="col">Appraiser</th>
               <th scope="col">Goals</th>
+              <th scope="col">Mid-course</th>
               <th scope="col">Achievements</th>
               <th scope="col">HOD</th>
               <th scope="col">Principal</th>
@@ -272,6 +274,9 @@ export default function Staff({ people }) {
                   <>
                     <td>
                       <Progress count={p.counts.goals} total={p.totalItems} />
+                    </td>
+                    <td>
+                      <Progress count={p.counts.midCourse} total={p.totalItems} />
                     </td>
                     <td>
                       <Progress count={p.counts.achievements} total={p.totalItems} />

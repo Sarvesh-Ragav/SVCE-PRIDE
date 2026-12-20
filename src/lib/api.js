@@ -85,6 +85,7 @@ const text = (value) => (value == null ? "" : String(value));
 function toEntry(row) {
   return {
     goalSetting: text(row.goal_setting),
+    midCourseText: row.mid_course_text ?? "",
     goalAchievement: text(row.achievement_score),
     achievementText: row.achievement_text ?? "",
     hodScore: text(row.hod_score),
@@ -100,6 +101,7 @@ const toNumber = (value) => {
 // Entry field -> DB column
 const COLUMN_FOR = {
   goalSetting: ["goal_setting", toNumber],
+  midCourseText: ["mid_course_text", (v) => (String(v ?? "").trim() === "" ? null : String(v))],
   goalAchievement: ["achievement_score", toNumber],
   achievementText: ["achievement_text", (v) => (String(v ?? "").trim() === "" ? null : String(v))],
   hodScore: ["hod_score", toNumber],
@@ -147,7 +149,7 @@ export const Api = {
     const { data, error } = await supabase
       .from("deadlines")
       .select(
-        "goal_setting_opens, goal_setting_closes, achievement_opens, achievement_closes, hod_review_opens, hod_review_closes, principal_review_opens, principal_review_closes"
+        "goal_setting_opens, goal_setting_closes, mid_course_opens, mid_course_closes, achievement_opens, achievement_closes, hod_review_opens, hod_review_closes, principal_review_opens, principal_review_closes"
       )
       .eq("academic_year", year())
       .maybeSingle();
@@ -156,6 +158,8 @@ export const Api = {
     return {
       goalSettingOpens: data.goal_setting_opens,
       goalSettingCloses: data.goal_setting_closes,
+      midCourseOpens: data.mid_course_opens,
+      midCourseCloses: data.mid_course_closes,
       achievementOpens: data.achievement_opens,
       achievementCloses: data.achievement_closes,
       hodReviewOpens: data.hod_review_opens,
@@ -165,13 +169,15 @@ export const Api = {
     };
   },
 
-  /** HR only: replace all four windows at once. */
+  /** HR only: replace all five windows at once. */
   async saveDeadlines(d) {
     const { data, error } = await supabase
       .from("deadlines")
       .update({
         goal_setting_opens: d.goalSettingOpens,
         goal_setting_closes: d.goalSettingCloses,
+        mid_course_opens: d.midCourseOpens,
+        mid_course_closes: d.midCourseCloses,
         achievement_opens: d.achievementOpens,
         achievement_closes: d.achievementCloses,
         hod_review_opens: d.hodReviewOpens,
@@ -206,7 +212,7 @@ export const Api = {
       ),
       pageAll(
         "appraisal_entries",
-        "user_id, item_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score, updated_at",
+        "user_id, item_id, goal_setting, mid_course_text, achievement_score, achievement_text, hod_score, principal_score, updated_at",
         (q) => q.eq("academic_year", year()).order("user_id").order("item_id")
       ),
       pageAll("appraisal_attachments", "id, user_id, item_id, file_name, file_size", (q) =>
@@ -332,7 +338,7 @@ export const Api = {
   async getEntries(userId, form) {
     const { data, error } = await supabase
       .from("appraisal_entries")
-      .select("item_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score")
+      .select("item_id, goal_setting, mid_course_text, achievement_score, achievement_text, hod_score, principal_score")
       .eq("user_id", userId)
       .eq("academic_year", year());
     if (error) throw apiError("Unable to load appraisal.", error);

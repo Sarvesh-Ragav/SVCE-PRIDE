@@ -11,6 +11,12 @@ const WINDOWS = [
     who: "Faculty and HODs set the goals for their own appraisal."
   },
   {
+    key: "midCourse",
+    phase: "midCourse",
+    label: "Mid-Course Review",
+    who: "Faculty and HODs enter a short mid-course review note."
+  },
+  {
     key: "achievement",
     phase: "achievement",
     label: "Goal Achievement",

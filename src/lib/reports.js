@@ -35,7 +35,7 @@ export function buildDirectory({ profiles, entries, attachments, limits }) {
       form: formFor(p.designation),
       totalItems: formFor(p.designation).items.length,
       entries: emptyEntries(formFor(p.designation)),
-      counts: { goals: 0, achievements: 0, hod: 0, principal: 0, files: 0 },
+      counts: { goals: 0, midCourse: 0, achievements: 0, hod: 0, principal: 0, files: 0 },
       files: {}
     });
   }
@@ -44,6 +44,7 @@ export function buildDirectory({ profiles, entries, attachments, limits }) {
     if (!person || !person.entries[row.item_id]) continue; // not a line of this person's form
     person.entries[row.item_id] = {
       goalSetting: text(row.goal_setting),
+      midCourseText: row.mid_course_text ?? "",
       goalAchievement: text(row.achievement_score),
       achievementText: row.achievement_text ?? "",
       hodScore: text(row.hod_score),
@@ -51,6 +52,7 @@ export function buildDirectory({ profiles, entries, attachments, limits }) {
     };
     const c = person.counts;
     if (row.goal_setting != null) c.goals += 1;
+    if ((row.mid_course_text || "").trim() !== "") c.midCourse += 1;
     if (row.achievement_score != null || (row.achievement_text || "").trim() !== "") c.achievements += 1;
     if (row.hod_score != null) c.hod += 1;
     if (row.principal_score != null) c.principal += 1;
@@ -90,6 +92,7 @@ export function summarize(people) {
   return {
     people: appraised.length,
     goals: done(appraised, "goals"),
+    midCourse: done(appraised, "midCourse"),
     achievements: done(appraised, "achievements"),
     hodTargets: hodTargets.length,
     hod: done(hodTargets, "hod"),
@@ -213,6 +216,7 @@ export function detailReport(people) {
       "Goal Achievement",
       "HOD Score",
       "Principal Score",
+      "Mid-Course Review",
       "Achievements & Work Completed",
       "Files Attached",
       "File Names"
@@ -235,6 +239,7 @@ export function detailReport(people) {
           e.goalAchievement,
           e.hodScore,
           e.principalScore,
+          e.midCourseText,
           e.achievementText,
           files.length,
           files.join("; ")
@@ -261,7 +266,7 @@ export function individualReport(person) {
     ["Reviewer", person.reviewerName],
     ["Academic Year", CONFIG.academicYear],
     [],
-    ["Head", "Item No", "KRA", "Annual Target", "Area", "Maximum", ...COLUMNS.map((c) => c.label), "Achievements & Work Completed", "File Names"]
+    ["Head", "Item No", "KRA", "Annual Target", "Area", "Maximum", ...COLUMNS.map((c) => c.label), "Mid-Course Review", "Achievements & Work Completed", "File Names"]
   ];
   for (const category of person.form.categories) {
     category.items.forEach((item, index) => {
@@ -274,6 +279,7 @@ export function individualReport(person) {
         item.area,
         item.max,
         ...COLUMNS.map((c) => e[c.key]),
+        e.midCourseText,
         e.achievementText,
         (person.files[item.id] || []).join("; ")
       ]);

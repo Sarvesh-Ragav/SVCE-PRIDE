@@ -29,7 +29,7 @@ function Stat({ label, value, total, hint }) {
 export default function Overview({ people, phases }) {
   const all = summarize(people);
   const departments = departmentRows(people);
-  const windows = [phases.goalSetting, phases.achievement, phases.hodReview, phases.principalReview];
+  const windows = [phases.goalSetting, phases.midCourse, phases.achievement, phases.hodReview, phases.principalReview];
 
   return (
     <>
@@ -40,6 +40,7 @@ export default function Overview({ people, phases }) {
 
       <div className="admin-stats">
         <Stat label="Goal Setting" value={all.goals} total={all.people} hint="Goals entered for every item" />
+        <Stat label="Mid-Course Review" value={all.midCourse} total={all.people} hint="Mid-course note entered for every item" />
         <Stat label="Goal Achievement" value={all.achievements} total={all.people} hint="Achievements entered for every item" />
         <Stat label="HOD Review" value={all.hod} total={all.hodTargets} hint="Faculty fully scored by their HOD" />
         <Stat label="Principal Review" value={all.principal} total={all.people} hint="Staff fully scored by the Principal" />
@@ -79,6 +80,7 @@ export default function Overview({ people, phases }) {
                   <th scope="col">Department</th>
                   <th scope="col">Staff</th>
                   <th scope="col">Goals set</th>
+                  <th scope="col">Mid-course</th>
                   <th scope="col">Achievements</th>
                   <th scope="col">HOD reviewed</th>
                   <th scope="col">Principal reviewed</th>
@@ -90,6 +92,7 @@ export default function Overview({ people, phases }) {
                     <th scope="row">{row.name}</th>
                     <td>{row.people}</td>
                     <td>{row.goals}</td>
+                    <td>{row.midCourse}</td>
                     <td>{row.achievements}</td>
                     <td>
                       {row.hod} / {row.hodTargets}

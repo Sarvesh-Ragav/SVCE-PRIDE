@@ -36,6 +36,7 @@ export function getPhases(deadlines, today = todayIST()) {
   const d = deadlines || {};
   return {
     goalSetting: phase("Goal Setting", d.goalSettingOpens, d.goalSettingCloses, today),
+    midCourse: phase("Mid-Course Review", d.midCourseOpens, d.midCourseCloses, today),
     achievement: phase("Goal Achievement", d.achievementOpens, d.achievementCloses, today),
     hodReview: phase("HOD Review", d.hodReviewOpens, d.hodReviewCloses, today),
     principalReview: phase("Principal Review", d.principalReviewOpens, d.principalReviewCloses, today)
@@ -59,6 +60,7 @@ export function getAccess(viewerRole, isSelf, phases) {
 
   return {
     goalSetting: gate(ownerEdit, phases.goalSetting, "Set by the faculty member"),
+    midCourse: gate(ownerEdit, phases.midCourse, "Entered by the faculty member"),
     achievement: gate(ownerEdit, phases.achievement, "Entered by the faculty member"),
     hodScore: gate(
       viewerRole === "hod" && !isSelf,
@@ -72,6 +74,7 @@ export function getAccess(viewerRole, isSelf, phases) {
 export function editableFields(access) {
   const fields = [];
   if (access.goalSetting.editable) fields.push("goalSetting");
+  if (access.midCourse.editable) fields.push("midCourseText");
   if (access.achievement.editable) fields.push("goalAchievement", "achievementText");
   if (access.hodScore.editable) fields.push("hodScore");
   if (access.principalScore.editable) fields.push("principalScore");

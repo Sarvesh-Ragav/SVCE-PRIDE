@@ -50,8 +50,12 @@ export function buildStaffDashboard({ employee, phases, entries, form }) {
     stepFor("review", "Review", review, phases.principalReview, "Awaiting review")
   ];
 
+  const midCourseDone =
+    form.items.length > 0 && form.items.every((item) => (entries[item.id]?.midCourseText || "").trim() !== "");
+
   const rows = [
     ["goalSetting", "Timeline for Goal Setting", phases.goalSetting, cycleSteps[0].done],
+    ["midCourse", "Timeline for Mid-Course Review", phases.midCourse, midCourseDone],
     ["goalAchievement", "Timeline for Goal Achievement", phases.achievement, cycleSteps[1].done],
     ["hodReview", "Timeline for HOD Review", phases.hodReview, hod.total > 0 && hod.filled === hod.total],
     [
@@ -86,6 +90,7 @@ export function buildReviewerDashboard({ employee, phases, faculty }) {
 
   const rows = [
     ["goalSetting", "Timeline for Goal Setting", phases.goalSetting],
+    ["midCourse", "Timeline for Mid-Course Review", phases.midCourse],
     ["goalAchievement", "Timeline for Goal Achievement", phases.achievement],
     ["hodReview", "Timeline for HOD Review", phases.hodReview],
     ["principalReview", "Timeline for Principal Review", phases.principalReview]
