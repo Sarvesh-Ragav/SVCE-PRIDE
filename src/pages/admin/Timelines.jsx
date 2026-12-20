@@ -19,13 +19,13 @@ const WINDOWS = [
   {
     key: "hodReview",
     phase: "hodReview",
-    label: "HOD Review",
+    label: "Final HOD Review",
     who: "HODs score the faculty who report to them."
   },
   {
     key: "principalReview",
     phase: "principalReview",
-    label: "Principal Review",
+    label: "Final Principal Review",
     who: "The Principal scores all faculty and HODs."
   }
 ];
@@ -38,7 +38,7 @@ const PILL = {
 };
 
 /** Master control: when each stage opens and closes. The database enforces these dates for everyone. */
-export default function Deadlines({ deadlines, onSaved }) {
+export default function Timelines({ deadlines, onSaved }) {
   const [form, setForm] = useState({ ...deadlines });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
@@ -63,17 +63,17 @@ export default function Deadlines({ deadlines, onSaved }) {
     try {
       await Api.saveDeadlines(form);
       await onSaved();
-      setMessage({ tone: "success", text: "Deadlines saved. They apply to everyone immediately." });
+      setMessage({ tone: "success", text: "Timelines saved. They apply to everyone immediately." });
     } catch (err) {
-      setMessage({ tone: "error", text: err.message || "Unable to save deadlines." });
+      setMessage({ tone: "error", text: err.message || "Unable to save timelines." });
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <form className="panel" onSubmit={save} aria-label="Deadlines">
-      <h2 className="section-title">Deadlines for {CONFIG.academicYear}</h2>
+    <form className="panel" onSubmit={save} aria-label="Timelines">
+      <h2 className="section-title">Timelines for {CONFIG.academicYear}</h2>
       <p className="muted-copy">
         Each stage is open from its first date to its last date, both included, in Indian time. Outside its window a
         stage is locked for everyone, whatever they do on screen.
@@ -134,7 +134,7 @@ export default function Deadlines({ deadlines, onSaved }) {
             Discard
           </button>
           <button type="submit" className="btn btn-primary" disabled={!dirty || saving}>
-            {saving ? "Saving…" : "Save deadlines"}
+            {saving ? "Saving…" : "Save timelines"}
           </button>
         </div>
       </div>

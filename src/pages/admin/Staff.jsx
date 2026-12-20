@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Modal from "../../components/Modal";
-import { Api } from "../../lib/api";
-import { measureState, ROLE_LABEL } from "../../lib/reports";
+import { Calc } from "../../lib/calc";
+import { AREAS, COLUMNS } from "../../lib/config";
+import { formatDate } from "../../lib/phases";
+import { downloadCsv, fileName, individualReport, measureState, ROLE_LABEL } from "../../lib/reports";
 
 const ROLE_CHOICES = ["staff", "hod", "principal"];
 
@@ -16,117 +18,181 @@ function Progress({ count, total, applicable = true }) {
   );
 }
 
-function EditStaff({ person, people, designations, onClose, onSaved }) {
-  const [form, setForm] = useState({
-    name: person.name,
-    designation: person.designation,
-    department: person.department,
-    mobile: person.mobile,
-    dateOfJoining: person.dateOfJoining,
-    role: person.role,
-    reportsTo: person.reportsTo || ""
-  });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const managers = people.filter((p) => (p.role === "hod" || p.role === "principal") && p.userId !== person.userId);
-  const set = (key) => (event) => setForm((prev) => ({ ...prev, [key]: event.target.value }));
+function initials(name) {
+  const parts = String(name || "")
+    .replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, "")
+    .split(/[\s.]+/)
+    .filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] || "?").slice(0, 2)).toUpperCase();
+}
 
-  async function submit(event) {
-    event.preventDefault();
-    setSaving(true);
-    setError("");
-    try {
-      await Api.updateStaff(person.userId, form);
-      await onSaved();
-      onClose();
-    } catch (err) {
-      setError(err.message || "Unable to save.");
-      setSaving(false);
-    }
+function Photo({ person }) {
+  const [broken, setBroken] = useState(false);
+  if (person.photoUrl && !broken) {
+    return <img className="fv-photo" src={person.photoUrl} alt={person.name} onError={() => setBroken(true)} />;
   }
-
   return (
-    <form onSubmit={submit} className="admin-form">
-      <p className="admin-form-id">
-        {person.staffId} · {person.email}
-      </p>
-      <div className="field">
-        <label htmlFor="e-name">Name</label>
-        <input id="e-name" type="text" value={form.name} onChange={set("name")} required />
-      </div>
-      <div className="admin-form-grid">
-        <div className="field">
-          <label htmlFor="e-designation">Designation</label>
-          {form.role === "principal" ? (
-            <input id="e-designation" type="text" value={form.designation} onChange={set("designation")} />
-          ) : (
-            <select id="e-designation" className="admin-input" value={form.designation} onChange={set("designation")} required>
-              <option value="">Select designation</option>
-              {designations.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-        <div className="field">
-          <label htmlFor="e-department">Department</label>
-          <input id="e-department" type="text" value={form.department} onChange={set("department")} />
-        </div>
-        <div className="field">
-          <label htmlFor="e-mobile">Mobile</label>
-          <input id="e-mobile" type="text" inputMode="tel" value={form.mobile} onChange={set("mobile")} />
-        </div>
-        <div className="field">
-          <label htmlFor="e-doj">Date of joining</label>
-          <input id="e-doj" type="date" className="admin-input" value={form.dateOfJoining} onChange={set("dateOfJoining")} />
-        </div>
-        <div className="field">
-          <label htmlFor="e-role">Role</label>
-          <select id="e-role" className="admin-input" value={form.role} onChange={set("role")}>
-            {ROLE_CHOICES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABEL[r]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="e-reports">Reports to</label>
-          <select id="e-reports" className="admin-input" value={form.reportsTo} onChange={set("reportsTo")}>
-            <option value="">No one</option>
-            {managers.map((m) => (
-              <option key={m.userId} value={m.userId}>
-                {m.name} ({ROLE_LABEL[m.role]})
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      {form.role !== "principal" ? (
-        <p className="admin-form-id">
-          The designation decides which appraisal form the person fills in and the highest score allowed on each line.
-        </p>
-      ) : null}
-      {error ? <p className="form-error">{error}</p> : null}
-      <div className="modal-actions">
-        <button type="button" className="btn btn-outline" onClick={onClose} disabled={saving}>
-          Cancel
-        </button>
-        <button type="submit" className="btn btn-primary" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </button>
-      </div>
-    </form>
+    <span className="fv-photo fv-initials" aria-hidden="true">
+      {initials(person.name)}
+    </span>
   );
 }
 
-export default function Staff({ people, designations, onChanged }) {
+const show = (value) => (value === "" || value == null ? "–" : value);
+
+function FacultyView({ person }) {
+  const details = [
+    ["Staff ID", person.staffId],
+    ["Designation", person.designation],
+    ["Department", person.department],
+    ["Email", person.email],
+    ["Date of Joining", formatDate(person.dateOfJoining)],
+    ["Appraiser", person.appraiserName],
+    ["Reviewer", person.reviewerName],
+    ["Files attached", person.appraised ? person.counts.files : ""]
+  ];
+  const stages = [
+    ["Goal Setting", person.counts.goals, true],
+    ["Goal Achievement", person.counts.achievements, true],
+    ["HOD Score", person.counts.hod, person.hodApplies],
+    ["Principal Score", person.counts.principal, true]
+  ];
+  const { form, entries } = person;
+  const areas = person.appraised ? Calc.areaTotals(form, entries) : null;
+  const grand = person.appraised ? Calc.finalTotals(form, entries) : null;
+
+  return (
+    <div className="faculty-view">
+      <header className="fv-head">
+        <Photo person={person} />
+        <div>
+          <p className="fv-name">{person.name}</p>
+          <p className="admin-sub">
+            {show(person.designation)} · {show(person.department)}
+          </p>
+          <span className="cycle-badge">{ROLE_LABEL[person.role] || person.role}</span>
+        </div>
+      </header>
+
+      <dl className="fv-details">
+        {details.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{show(value)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {!person.appraised ? null : form.items.length === 0 ? (
+        <p className="null-copy">No appraisal form is set up for the designation "{person.designation}".</p>
+      ) : (
+        <>
+          <h3 className="fv-title">Appraisal progress</h3>
+          <ul className="fv-stages">
+            {stages.map(([label, count, applicable]) => (
+              <li key={label}>
+                <span>{label}</span>
+                <Progress count={count} total={person.totalItems} applicable={applicable} />
+              </li>
+            ))}
+          </ul>
+
+          <h3 className="fv-title">Scores by head</h3>
+          <div className="admin-table-wrap">
+            <table className="admin-table fv-table">
+              <thead>
+                <tr>
+                  <th scope="col">Head</th>
+                  <th scope="col">Maximum</th>
+                  {COLUMNS.map((c) => (
+                    <th scope="col" key={c.key}>
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {form.categories.map((category) => {
+                  const t = Calc.categoryTotals(category, entries);
+                  return (
+                    <tr key={category.code}>
+                      <th scope="row">{category.name}</th>
+                      <td>{Calc.maxOf(category.items)}</td>
+                      {COLUMNS.map((c) => (
+                        <td key={c.key}>{t[c.key]}</td>
+                      ))}
+                    </tr>
+                  );
+                })}
+                {AREAS.map((area) => (
+                  <tr key={area.key} className="fv-area">
+                    <th scope="row">{area.label}</th>
+                    <td>{Calc.maxOf(form.items.filter((item) => item.area === area.key))}</td>
+                    {COLUMNS.map((c) => (
+                      <td key={c.key}>{areas[area.key][c.key]}</td>
+                    ))}
+                  </tr>
+                ))}
+                <tr className="fv-total">
+                  <th scope="row">Total</th>
+                  <td>{form.total}</td>
+                  {COLUMNS.map((c) => (
+                    <td key={c.key}>{grand[c.key]}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <details className="import-preview fv-lines">
+            <summary>
+              Line-by-line scores <span>{form.items.length} lines</span>
+            </summary>
+            <div className="admin-table-wrap">
+              <table className="admin-table import-lines">
+                <thead>
+                  <tr>
+                    <th scope="col">KRA</th>
+                    <th scope="col">Area</th>
+                    <th scope="col">Max</th>
+                    {COLUMNS.map((c) => (
+                      <th scope="col" key={c.key}>
+                        {c.label}
+                      </th>
+                    ))}
+                    <th scope="col">Achievements</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {form.items.map((item) => {
+                    const e = entries[item.id];
+                    return (
+                      <tr key={item.id}>
+                        <td>{item.description}</td>
+                        <td>{item.area}</td>
+                        <td>{item.max}</td>
+                        {COLUMNS.map((c) => (
+                          <td key={c.key}>{show(e[c.key])}</td>
+                        ))}
+                        <td>{show(e.achievementText)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function Staff({ people }) {
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("all");
   const [role, setRole] = useState("all");
-  const [editing, setEditing] = useState(null);
+  const [viewing, setViewing] = useState(null);
 
   const departments = useMemo(
     () => [...new Set(people.map((p) => p.department).filter(Boolean))].sort(),
@@ -180,7 +246,7 @@ export default function Staff({ people, designations, onChanged }) {
               <th scope="col">Staff</th>
               <th scope="col">Department</th>
               <th scope="col">Role</th>
-              <th scope="col">Reports to</th>
+              <th scope="col">Appraiser</th>
               <th scope="col">Goals</th>
               <th scope="col">Achievements</th>
               <th scope="col">HOD</th>
@@ -201,7 +267,7 @@ export default function Staff({ people, designations, onChanged }) {
                 </th>
                 <td>{p.department || <span className="admin-dim">–</span>}</td>
                 <td>{ROLE_LABEL[p.role] || p.role}</td>
-                <td>{p.reportsToName || <span className="admin-dim">–</span>}</td>
+                <td>{p.appraiserName || <span className="admin-dim">–</span>}</td>
                 {p.appraised ? (
                   <>
                     <td>
@@ -223,16 +289,9 @@ export default function Staff({ people, designations, onChanged }) {
                   </td>
                 )}
                 <td className="admin-row-actions">
-                  {p.appraised ? (
-                    <Link className="text-link" to={`/admin/view/${p.userId}/A`}>
-                      View
-                    </Link>
-                  ) : null}
-                  {p.role !== "hr" ? (
-                    <button type="button" className="text-link" onClick={() => setEditing(p)}>
-                      Edit
-                    </button>
-                  ) : null}
+                  <button type="button" className="text-link" onClick={() => setViewing(p)}>
+                    View
+                  </button>
                 </td>
               </tr>
             ))}
@@ -247,17 +306,37 @@ export default function Staff({ people, designations, onChanged }) {
         </table>
       </div>
 
-      <Modal open={!!editing} title={editing ? `Edit ${editing.name}` : ""} onClose={() => setEditing(null)}>
-        {editing ? (
-          <EditStaff
-            key={editing.userId}
-            person={editing}
-            people={people}
-            designations={designations}
-            onClose={() => setEditing(null)}
-            onSaved={onChanged}
-          />
-        ) : null}
+      <Modal
+        open={!!viewing}
+        title="Faculty details"
+        onClose={() => setViewing(null)}
+        actions={
+          viewing ? (
+            <>
+              {viewing.appraised && viewing.totalItems > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() =>
+                      downloadCsv(fileName(`individual-${viewing.staffId.replace(/[^A-Za-z0-9]+/g, "_")}`), individualReport(viewing))
+                    }
+                  >
+                    Download CSV
+                  </button>
+                  <Link className="btn btn-outline" to={`/admin/view/${viewing.userId}/A`}>
+                    Open full appraisal
+                  </Link>
+                </>
+              ) : null}
+              <button type="button" className="btn btn-primary" onClick={() => setViewing(null)}>
+                Close
+              </button>
+            </>
+          ) : null
+        }
+      >
+        {viewing ? <FacultyView key={viewing.userId} person={viewing} /> : null}
       </Modal>
     </section>
   );

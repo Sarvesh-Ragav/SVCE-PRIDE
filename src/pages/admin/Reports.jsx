@@ -1,118 +1,108 @@
 import { useMemo, useState } from "react";
 import Modal from "../../components/Modal";
 import Charts from "./Charts";
-import {
-  detailReport,
-  directoryReport,
-  downloadCsv,
-  fileName,
-  progressReport,
-  summaryReport
-} from "../../lib/reports";
+import { departmentReport, downloadCsv, fileName, individualReport, masterReport } from "../../lib/reports";
 
-const REPORTS = [
-  {
-    key: "summary",
-    title: "Score summary",
-    text: "One row per person with the total of every area (Goal Setting, Goal Achievement, HOD and Principal scores) and the grand totals.",
-    build: summaryReport,
-    appraisalOnly: true
-  },
-  {
-    key: "detail",
-    title: "Item-level detail",
-    text: "Every item for every person: all four scores, the achievements they wrote and the names of the files attached.",
-    build: detailReport,
-    appraisalOnly: true
-  },
-  {
-    key: "progress",
-    title: "Progress and status",
-    text: "How many items each person has completed at each stage, and whether each stage is complete, in progress or not started.",
-    build: progressReport,
-    appraisalOnly: true
-  },
-  {
-    key: "directory",
-    title: "Staff directory",
-    text: "Every account with designation, department, role, reporting line, email, mobile and date of joining.",
-    build: directoryReport,
-    appraisalOnly: false
-  }
-];
+const slug = (text) => String(text).replace(/[^A-Za-z0-9]+/g, "_");
 
 export default function Reports({ people }) {
-  const [department, setDepartment] = useState("all");
-  const [preview, setPreview] = useState(null);
-  const departments = useMemo(() => [...new Set(people.map((p) => p.department).filter(Boolean))].sort(), [people]);
-  const scoped = useMemo(
-    () => (department === "all" ? people : people.filter((p) => p.department === department)),
-    [people, department]
+  const appraised = useMemo(() => people.filter((p) => p.appraised && p.totalItems > 0), [people]);
+  const departments = useMemo(
+    () => [...new Set(appraised.map((p) => p.department).filter(Boolean))].sort(),
+    [appraised]
   );
+  const [personId, setPersonId] = useState("");
+  const [department, setDepartment] = useState("");
+  const [preview, setPreview] = useState(null);
+
+  const person = appraised.find((p) => p.userId === personId);
+  const reports = [
+    {
+      key: "master",
+      title: "Overall master document",
+      build: () => masterReport(appraised),
+      file: () => fileName("master"),
+      ready: appraised.length > 0
+    },
+    {
+      key: "individual",
+      title: "Individual faculty data",
+      picker: (
+        <select
+          className="admin-input"
+          aria-label="Faculty member"
+          value={personId}
+          onChange={(e) => setPersonId(e.target.value)}
+        >
+          <option value="">Select faculty</option>
+          {appraised.map((p) => (
+            <option key={p.userId} value={p.userId}>
+              {p.name} ({p.staffId})
+            </option>
+          ))}
+        </select>
+      ),
+      build: () => individualReport(person),
+      file: () => fileName(`individual-${slug(person.staffId)}`),
+      ready: Boolean(person)
+    },
+    {
+      key: "department",
+      title: "Department wise data",
+      picker: (
+        <select
+          className="admin-input"
+          aria-label="Department"
+          value={department}
+          onChange={(e) => setDepartment(e.target.value)}
+        >
+          <option value="">Select department</option>
+          {departments.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select>
+      ),
+      build: () => departmentReport(appraised.filter((p) => p.department === department)),
+      file: () => fileName("department", department),
+      ready: Boolean(department)
+    }
+  ];
 
   return (
     <>
-      <section className="panel" aria-label="Report scope">
-        <div className="field admin-scope">
-          <label htmlFor="report-dept">Department</label>
-          <select
-            id="report-dept"
-            className="admin-input"
-            value={department}
-            onChange={(e) => setDepartment(e.target.value)}
-          >
-            <option value="all">All departments</option>
-            {departments.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </div>
-      </section>
-
-      <Charts people={scoped} />
+      <Charts people={people} />
 
       <section className="panel" aria-label="Download reports">
-        <h2 className="section-title">Download reports</h2>
-        <p className="muted-copy">
-          Preview a report on screen, or download it as a CSV file that opens in Excel. Reports hold the latest saved
-          data.
-        </p>
-
+        <h2 className="section-title">Reports</h2>
         <ul className="report-list">
-          {REPORTS.map((report) => {
-            const count = scoped.filter((p) => !report.appraisalOnly || p.appraised).length;
-            return (
-              <li key={report.key} className="report-row">
-                <div>
-                  <p className="deadline-label">{report.title}</p>
-                  <p className="deadline-date">{report.text}</p>
-                  <p className="admin-sub">
-                    {count} {count === 1 ? "person" : "people"}
-                  </p>
-                </div>
-                <div className="report-buttons">
-                  <button
-                    type="button"
-                    className="btn btn-outline"
-                    disabled={count === 0}
-                    onClick={() => setPreview({ title: report.title, rows: report.build(scoped) })}
-                  >
-                    Preview
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={count === 0}
-                    onClick={() => downloadCsv(fileName(report.key, department), report.build(scoped))}
-                  >
-                    Download CSV
-                  </button>
-                </div>
-              </li>
-            );
-          })}
+          {reports.map((report) => (
+            <li key={report.key} className="report-row">
+              <div className="report-main">
+                <p className="deadline-label">{report.title}</p>
+                {report.picker || null}
+              </div>
+              <div className="report-buttons">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  disabled={!report.ready}
+                  onClick={() => setPreview({ title: report.title, rows: report.build(), file: report.file() })}
+                >
+                  Preview
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={!report.ready}
+                  onClick={() => downloadCsv(report.file(), report.build())}
+                >
+                  Download CSV
+                </button>
+              </div>
+            </li>
+          ))}
         </ul>
       </section>
 
@@ -126,14 +116,7 @@ export default function Reports({ people }) {
               <button type="button" className="btn btn-outline" onClick={() => setPreview(null)}>
                 Close
               </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  const report = REPORTS.find((r) => r.title === preview.title);
-                  downloadCsv(fileName(report.key, department), preview.rows);
-                }}
-              >
+              <button type="button" className="btn btn-primary" onClick={() => downloadCsv(preview.file, preview.rows)}>
                 Download CSV
               </button>
             </>
@@ -146,9 +129,10 @@ export default function Reports({ people }) {
   );
 }
 
-const PREVIEW_ROWS = 25;
+const PREVIEW_ROWS = 40;
 
 function ReportTable({ rows }) {
+  const width = Math.max(...rows.map((row) => row.length));
   const [head, ...body] = rows;
   const shown = body.slice(0, PREVIEW_ROWS);
   return (
@@ -162,9 +146,9 @@ function ReportTable({ rows }) {
         <table className="admin-table">
           <thead>
             <tr>
-              {head.map((h, i) => (
+              {Array.from({ length: width }, (_, i) => (
                 <th key={i} scope="col">
-                  {h}
+                  {head[i] ?? ""}
                 </th>
               ))}
             </tr>
@@ -172,8 +156,8 @@ function ReportTable({ rows }) {
           <tbody>
             {shown.map((row, r) => (
               <tr key={r}>
-                {row.map((value, c) => (
-                  <td key={c}>{value === "" || value == null ? "" : String(value)}</td>
+                {Array.from({ length: width }, (_, c) => (
+                  <td key={c}>{row[c] === "" || row[c] == null ? "" : String(row[c])}</td>
                 ))}
               </tr>
             ))}

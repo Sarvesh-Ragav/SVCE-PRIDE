@@ -201,7 +201,7 @@ export const Api = {
     const [profiles, entries, attachments, limits] = await Promise.all([
       pageAll(
         "staff_profiles",
-        "id, staff_id, name, designation, department, email, mobile, date_of_joining, role, reports_to",
+        "id, staff_id, name, designation, department, email, mobile, date_of_joining, role, reports_to, photo_url",
         (q) => q.order("name")
       ),
       pageAll(

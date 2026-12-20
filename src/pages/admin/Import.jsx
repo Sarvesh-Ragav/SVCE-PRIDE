@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "../../components/Modal";
 import { Api } from "../../lib/api";
-import GuidelinesLink from "../../components/GuidelinesLink";
 import { AREAS, CONFIG, nextYear, normalizeYear } from "../../lib/config";
 import { buildRows, importImpact, parseWorkbook } from "../../lib/kraImport";
 
@@ -54,16 +53,6 @@ function SummaryTable({ forms }) {
   );
 }
 
-function formatWhen(iso) {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata"
-  }).format(new Date(iso));
-}
 
 /** HR: upload the guidelines workbook for the year, check it, and replace the appraisal forms. */
 export default function Import({ data, onImported }) {
@@ -92,7 +81,6 @@ export default function Import({ data, onImported }) {
     return [...byDesignation].map(([designation, items]) => ({ designation, items }));
   }, [data.limits]);
 
-  const names = useMemo(() => new Map(data.profiles.map((p) => [p.id, p.name])), [data.profiles]);
 
   async function choose(event) {
     const file = event.target.files?.[0];
@@ -140,7 +128,7 @@ export default function Import({ data, onImported }) {
       await onImported();
       setDone(
         startsNewYear
-          ? `Imported ${result.fileName}. Academic year ${year} is now active${returning ? "" : ", with the new forms. Check its dates on the Deadlines tab"}.`
+          ? `Imported ${result.fileName}. Academic year ${year} is now active${returning ? "" : ", with the new forms. Check its dates on the Timelines tab"}.`
           : `Imported ${result.fileName}. The new appraisal forms are in use now.`
       );
       setResult(null);
@@ -160,50 +148,20 @@ export default function Import({ data, onImported }) {
     <>
       <section className="panel" aria-label="Current appraisal forms">
         <h2 className="section-title">Appraisal forms for AY {CONFIG.academicYear}</h2>
-        <p className="muted-copy">
-          Each designation fills in the form from its own sheet of the guidelines workbook, and the Score column
-          sets the highest mark allowed on every line. Upload the workbook for the year here.
-        </p>
         {current.length ? (
           <SummaryTable forms={current} />
         ) : (
           <p className="null-copy">No appraisal forms have been imported for this year yet.</p>
         )}
-        {history[0] ? (
-          <p className="admin-sub import-last">
-            Last import: {history[0].file_name}, {formatWhen(history[0].imported_at)}
-            {history[0].imported_by && names.get(history[0].imported_by)
-              ? ` by ${names.get(history[0].imported_by)}`
-              : ""}
-          </p>
-        ) : null}
       </section>
 
       <section className="panel" aria-label="Upload workbook">
-        <h2 className="section-title">Import a workbook</h2>
-        <ul className="import-rules">
-          <li>One sheet per designation, in the same layout as the current workbook.</li>
-          <li>
-            Each sheet needs a title line such as "KRA Assessment Form: Associate Professor" and a table with the
-            columns S.No, Head, KRA, Annual target, Area (T, R or A) and Score (a whole number).
-          </li>
-          <li>The scores on each sheet should add up to 100.</li>
-          <li>
-            Pick the academic year the workbook is for. The same year as now replaces its forms. A new year (for
-            example {nextYear(CONFIG.academicYear)}) starts that year for everyone, with its deadlines moved forward
-            from this year.
-          </li>
-          <li>
-            Scores already saved are kept, and the effect on them is shown before you confirm. Staff download the
-            workbook you import from the Guidelines link.
-          </li>
-        </ul>
+        <h2 className="section-title">Import workbook</h2>
         <div className="import-actions">
           <input ref={input} type="file" accept=".xlsx" hidden onChange={choose} />
           <button type="button" className="btn btn-primary" onClick={() => input.current?.click()} disabled={reading}>
             {reading ? "Reading…" : "Choose Excel workbook"}
           </button>
-          <GuidelinesLink className="text-link">Download the current workbook as a template</GuidelinesLink>
         </div>
 
         {error ? <p className="form-error import-message">{error}</p> : null}
@@ -214,7 +172,7 @@ export default function Import({ data, onImported }) {
             <h3 className="chart-title">{result.fileName}</h3>
 
             <div className="import-year">
-              <label htmlFor="import-year-input">Academic year of this workbook</label>
+              <label htmlFor="import-year-input">Academic year</label>
               <input
                 id="import-year-input"
                 type="text"
@@ -233,20 +191,10 @@ export default function Import({ data, onImported }) {
               </button>
             </div>
             {!year ? (
-              <p className="form-error">Enter the year as two consecutive years, like 2027–28.</p>
-            ) : returning ? (
-              <p className="admin-sub import-sub">
-                This switches back to academic year {year} and replaces its forms. Scores saved in {year} are kept,
-                and {CONFIG.academicYear} stays on record.
-              </p>
+              <p className="form-error">Enter the year like 2027–28.</p>
             ) : startsNewYear ? (
-              <p className="admin-sub import-sub">
-                This starts academic year {year}. Staff will see empty forms for it, and {CONFIG.academicYear} stays
-                on record.
-              </p>
-            ) : (
-              <p className="admin-sub import-sub">This replaces the forms for {year}.</p>
-            )}
+              <p className="admin-sub import-sub">{returning ? `Switches back to ${year}.` : `Starts academic year ${year}.`}</p>
+            ) : null}
 
             {result.errors.length ? (
               <div className="import-box import-box-error" role="alert">
@@ -357,27 +305,6 @@ export default function Import({ data, onImported }) {
         ) : null}
       </section>
 
-      {history.length ? (
-        <section className="panel" aria-label="Import history">
-          <h2 className="section-title">Import history</h2>
-          <ul className="deadline-list">
-            {history.map((row) => (
-              <li key={row.id} className="deadline-row">
-                <div>
-                  <p className="deadline-label">{row.file_name}</p>
-                  <p className="deadline-date">
-                    {formatWhen(row.imported_at)}
-                    {row.imported_by && names.get(row.imported_by) ? ` · ${names.get(row.imported_by)}` : ""}
-                  </p>
-                </div>
-                <span className="admin-sub">
-                  AY {row.academic_year} · {row.designations} designations · {row.lines} lines
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
 
       <Modal
         open={confirming}

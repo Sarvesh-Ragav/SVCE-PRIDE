@@ -44,8 +44,8 @@ export default function Overview({ people, phases }) {
         <Stat label="Principal Review" value={all.principal} total={all.people} hint="Staff fully scored by the Principal" />
       </div>
 
-      <section className="panel" aria-label="Windows">
-        <h2 className="section-title">Windows</h2>
+      <section className="panel" aria-label="Timelines">
+        <h2 className="section-title">Timelines</h2>
         <ul className="deadline-list">
           {windows.map((phase) => {
             const [tone, label] = STATE_PILL[phase.state];

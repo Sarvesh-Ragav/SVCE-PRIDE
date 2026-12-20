@@ -27,6 +27,7 @@ export function buildDirectory({ profiles, entries, attachments, limits }) {
       mobile: p.mobile || "",
       dateOfJoining: p.date_of_joining || "",
       role: p.role,
+      photoUrl: p.photo_url || "",
       reportsTo: p.reports_to,
       reportsToName: p.reports_to ? byId.get(p.reports_to)?.name || "" : "",
       appraised: p.role === "staff" || p.role === "hod",
@@ -60,7 +61,18 @@ export function buildDirectory({ profiles, entries, attachments, limits }) {
     person.counts.files += 1;
     (person.files[file.item_id] ||= []).push(file.file_name);
   }
-  return [...people.values()];
+  const all = [...people.values()];
+  const principal = all.find((p) => p.role === "principal");
+  for (const person of all) {
+    // Faculty and Deans are appraised by their department's HOD; HODs by the Principal.
+    const hod =
+      all.find((p) => p.role === "hod" && p.userId === person.reportsTo) ||
+      all.find((p) => p.role === "hod" && p.department && p.department === person.department);
+    person.appraiserName =
+      person.role === "hod" ? principal?.name || "" : person.role === "staff" ? hod?.name || person.reportsToName : "";
+    person.reviewerName = person.appraised ? principal?.name || "" : "";
+  }
+  return all;
 }
 
 /** Complete / partial / none for one measure of one person. */
@@ -207,50 +219,66 @@ export function detailReport(people) {
   return rows;
 }
 
-const STATE_TEXT = { complete: "Complete", partial: "In progress", none: "Not started", na: "Not applicable" };
+/** Overall master document: every line of every appraisal, with all four scores and the evidence. */
+export function masterReport(people) {
+  return detailReport(people);
+}
 
-/** One row per person showing how far each stage has got. */
-export function progressReport(people) {
+/** One person's appraisal: their details, every line, then totals by head, by area and overall. */
+export function individualReport(person) {
   const rows = [
-    [
-      ...WHO_HEAD,
-      "Items On Form",
-      "Goals Set",
-      "Goal Setting Status",
-      "Achievements Entered",
-      "Goal Achievement Status",
-      "HOD Scored",
-      "HOD Review Status",
-      "Principal Scored",
-      "Principal Review Status",
-      "Files Attached"
-    ]
+    ["Name", person.name],
+    ["Staff ID", person.staffId],
+    ["Designation", person.designation],
+    ["Department", person.department],
+    ["Appraiser", person.appraiserName],
+    ["Reviewer", person.reviewerName],
+    ["Academic Year", CONFIG.academicYear],
+    [],
+    ["Head", "Item No", "KRA", "Annual Target", "Area", "Maximum", ...COLUMNS.map((c) => c.label), "Achievements & Work Completed", "File Names"]
   ];
-  for (const p of people.filter((x) => x.appraised)) {
-    const c = p.counts;
-    const n = p.totalItems;
-    rows.push([
-      ...who(p),
-      n,
-      c.goals,
-      STATE_TEXT[measureState(c.goals, n)],
-      c.achievements,
-      STATE_TEXT[measureState(c.achievements, n)],
-      c.hod,
-      STATE_TEXT[measureState(c.hod, n, p.hodApplies)],
-      c.principal,
-      STATE_TEXT[measureState(c.principal, n)],
-      c.files
-    ]);
+  for (const category of person.form.categories) {
+    category.items.forEach((item, index) => {
+      const e = person.entries[item.id];
+      rows.push([
+        category.name,
+        index + 1,
+        item.description,
+        item.target,
+        item.area,
+        item.max,
+        ...COLUMNS.map((c) => e[c.key]),
+        e.achievementText,
+        (person.files[item.id] || []).join("; ")
+      ]);
+    });
   }
+  rows.push([], ["Totals", "", "", "", "", "Maximum", ...COLUMNS.map((c) => c.label)]);
+  for (const category of person.form.categories) {
+    const t = Calc.categoryTotals(category, person.entries);
+    rows.push([category.name, "", "", "", "", Calc.maxOf(category.items), ...COLUMNS.map((c) => t[c.key])]);
+  }
+  const areas = Calc.areaTotals(person.form, person.entries);
+  for (const area of AREAS) {
+    const max = Calc.maxOf(person.form.items.filter((item) => item.area === area.key));
+    rows.push([area.label, "", "", "", "", max, ...COLUMNS.map((c) => areas[area.key][c.key])]);
+  }
+  const grand = Calc.finalTotals(person.form, person.entries);
+  rows.push(["Total", "", "", "", "", person.form.total, ...COLUMNS.map((c) => grand[c.key])]);
   return rows;
 }
 
-/** Staff directory with contact details, as held on record. */
-export function directoryReport(people) {
-  const rows = [[...WHO_HEAD, "Email", "Mobile", "Date of Joining"]];
-  for (const p of people) rows.push([...who(p), p.email, p.mobile, p.dateOfJoining]);
-  return rows;
+/** Department-wise data: one row per person with totals by head, area and overall, then the department average. */
+export function departmentReport(people) {
+  const rows = summaryReport(people);
+  if (rows.length < 2) return rows;
+  const body = rows.slice(1);
+  const average = rows[0].map((_, i) => {
+    if (i < WHO_HEAD.length) return i === 0 ? "Department average" : "";
+    const values = body.map((row) => Number(row[i])).filter((v) => Number.isFinite(v));
+    return values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) / 100 : "";
+  });
+  return [...rows, average];
 }
 
 // ---------- Chart data ----------

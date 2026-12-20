@@ -206,3 +206,26 @@ select.admin-input { appearance: auto; }
   padding: 0;
   cursor: pointer;
 }
+
+/* Faculty view dialog */
+.modal:has(.faculty-view) { max-width: min(920px, calc(100vw - 40px)); width: 100%; max-height: calc(100vh - 40px); overflow-y: auto; }
+.faculty-view { display: grid; gap: 16px; }
+.fv-head { display: flex; align-items: center; gap: 16px; }
+.fv-head .cycle-badge { margin-top: 6px; display: inline-block; }
+.fv-photo { width: 76px; height: 76px; flex: none; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold-soft, #eadbb5); }
+.fv-initials { display: grid; place-items: center; background: var(--navy); color: #fff; font-family: var(--font-head); font-size: 26px; font-weight: 600; }
+.fv-name { margin: 0; font-family: var(--font-head); font-size: 21px; font-weight: 600; color: var(--navy); }
+.fv-details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 18px; margin: 0; padding: 14px 16px; background: #fbf5e6; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); }
+.fv-details dt { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.fv-details dd { margin: 2px 0 0; font-size: 13.5px; color: var(--text); overflow-wrap: anywhere; }
+.fv-title { margin: 4px 0 0; font-family: var(--font-head); font-size: 16px; font-weight: 600; color: var(--navy); }
+.fv-stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.fv-stages li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); font-size: 13px; }
+.fv-table { min-width: 560px; }
+.fv-area th, .fv-area td { background: #fdf8ec; font-size: 12.5px; }
+.fv-total th, .fv-total td { font-weight: 700; border-top: 2px solid var(--line); }
+.fv-lines .import-lines td:first-child { max-width: 320px; white-space: normal; }
+.report-main { display: grid; gap: 8px; min-width: 0; flex: 1; max-width: 420px; }
+@media (max-width: 760px) {
+  .fv-details, .fv-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
