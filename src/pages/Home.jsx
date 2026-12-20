@@ -20,6 +20,33 @@ function NullValue({ label = "No data yet" }) {
   );
 }
 
+function initialsOf(name) {
+  const parts = String(name || "")
+    .replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, "")
+    .split(/[\s.]+/)
+    .filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] || "?").slice(0, 2)).toUpperCase();
+}
+
+function ProfilePhoto({ employee }) {
+  const [broken, setBroken] = useState(false);
+  if (employee.photoUrl && !broken) {
+    return (
+      <img
+        className="dash-profile-photo"
+        src={employee.photoUrl}
+        alt={employee.name}
+        onError={() => setBroken(true)}
+      />
+    );
+  }
+  return (
+    <span className="dash-profile-photo is-initials" aria-hidden="true">
+      {initialsOf(employee.name)}
+    </span>
+  );
+}
+
 function EmployeeDetails({ employee }) {
   const rows = [
     ["Employee Name", employee.name],
@@ -113,7 +140,10 @@ function StaffHome({ employee }) {
         transition={{ duration: 0.35 }}
       >
         <div className="dash-welcome-copy">
-          <h1 className="dash-welcome-title">Hello, {employee.name}</h1>
+          <div className="dash-welcome-head">
+            <ProfilePhoto employee={employee} />
+            <h1 className="dash-welcome-title">Hello, {employee.name}</h1>
+          </div>
           <EmployeeDetails employee={employee} />
         </div>
       </motion.section>
@@ -173,7 +203,10 @@ function ReviewerHome({ employee }) {
         transition={{ duration: 0.35 }}
       >
         <div className="dash-welcome-copy">
-          <h1 className="dash-welcome-title">Hello, {employee.name}</h1>
+          <div className="dash-welcome-head">
+            <ProfilePhoto employee={employee} />
+            <h1 className="dash-welcome-title">Hello, {employee.name}</h1>
+          </div>
           <EmployeeDetails employee={employee} />
         </div>
         <div className="dash-overview-chip" role="status">

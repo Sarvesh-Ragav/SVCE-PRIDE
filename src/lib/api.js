@@ -34,6 +34,7 @@ function toEmployee(row, userId, reviewers) {
     email: row.email,
     mobile: row.mobile || null,
     dateOfJoining: row.date_of_joining || null,
+    photoUrl: row.photo_url || null,
     appraiserName: reviewers?.appraiser_name || null,
     reviewerName: reviewers?.reviewer_name || null,
     academicYear: CONFIG.academicYear
@@ -70,7 +71,7 @@ async function fetchEmployee(userId) {
   const [profileRes, reviewersRes] = await Promise.all([
     supabase
       .from("staff_profiles")
-      .select("staff_id, name, designation, department, email, mobile, date_of_joining, role")
+      .select("staff_id, name, designation, department, email, mobile, date_of_joining, role, photo_url")
       .eq("id", userId)
       .single(),
     supabase.rpc("appraiser_and_reviewer", { p_user_id: userId })

@@ -132,8 +132,12 @@ export default function Shell() {
             </Link>
           </div>
           <div className="header-user">
-            <span className="user-avatar" aria-hidden="true">
-              {initials}
+            <span className="user-avatar" aria-hidden={!employee.photoUrl}>
+              {employee.photoUrl ? (
+                <img src={employee.photoUrl} alt={employee.name} />
+              ) : (
+                initials
+              )}
             </span>
             <span className="user-info">
               <span className="user-name">{employee.name}</span>

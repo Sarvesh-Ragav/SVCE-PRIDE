@@ -243,11 +243,11 @@
 .summary-table { width: 100%; min-width: 560px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .summary-table th, .summary-table td { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); }
 .summary-table thead th {
-  font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); text-align: right;
+  font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); text-align: center;
 }
 .summary-table thead th:first-child, .summary-table tbody th, .summary-table tfoot th { text-align: left; }
 .summary-table tbody th { font-weight: 500; }
-.summary-table td { text-align: right; }
+.summary-table td { text-align: center; }
 .summary-weight { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .summary-table tfoot th, .summary-table tfoot td {
   font-weight: 700; color: var(--navy); background: #f7f2e6; border-bottom: 0;
