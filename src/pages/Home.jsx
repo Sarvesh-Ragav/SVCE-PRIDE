@@ -7,6 +7,7 @@ import { buildForm, emptyEntries } from "../lib/form";
 import { buildReviewerDashboard, buildStaffDashboard } from "../lib/dashboard";
 import { formatDate, getPhases } from "../lib/phases";
 import GuidelinesLink from "../components/GuidelinesLink";
+import CompletionPie from "./admin/CompletionPie";
 
 function StatusPill({ tone, children }) {
   return <span className={`status-pill status-pill-${tone}`}>{children}</span>;
@@ -193,6 +194,21 @@ function ReviewerHome({ employee }) {
   );
   const scope = employee.role === "hod" ? "Your team" : "All staff and HODs";
   const stat = (value) => (loading ? <NullValue /> : value);
+  const piePeople = useMemo(
+    () =>
+      faculty.map((f) => ({
+        userId: f.userId,
+        staffId: f.id,
+        name: f.name,
+        designation: f.designation,
+        department: f.department,
+        appraised: true,
+        hodApplies: true,
+        totalItems: f.totalItems,
+        counts: { goals: f.goals, achievements: f.achievements, hod: f.hod, principal: f.principal }
+      })),
+    [faculty]
+  );
 
   return (
     <div className="home-layout dash-home">
@@ -214,6 +230,8 @@ function ReviewerHome({ employee }) {
           <strong>{stat(dash.stats.pending)}</strong> faculty awaiting your score
         </div>
       </motion.section>
+
+      <CompletionPie people={piePeople} />
 
       <div className="dash-mid-grid">
         <motion.section
@@ -239,36 +257,6 @@ function ReviewerHome({ employee }) {
 
         <DeadlinesCard rows={dash.deadlineRows} error={error} />
       </div>
-
-      <motion.section
-        className="panel dash-dept"
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.14, duration: 0.35 }}
-      >
-        <h2 className="section-title">Review Progress ({scope})</h2>
-        <div className="dept-stats">
-          <article className="dept-stat">
-            <p className="dept-stat-label">Faculty</p>
-            <p className="dept-stat-value">{stat(dash.stats.total)}</p>
-            <p className="dept-stat-note">
-              {loading ? "Loading…" : `${dash.stats.goalsComplete} have set all goals`}
-            </p>
-          </article>
-          <article className="dept-stat">
-            <p className="dept-stat-label">Achievements Submitted</p>
-            <p className="dept-stat-value">
-              {stat(`${dash.stats.achievementsComplete} / ${dash.stats.total}`)}
-            </p>
-            <p className="dept-stat-note">Faculty with every item filled</p>
-          </article>
-          <article className="dept-stat">
-            <p className="dept-stat-label">Reviews Completed</p>
-            <p className="dept-stat-value">{stat(`${dash.stats.reviewed} / ${dash.stats.total}`)}</p>
-            <p className="dept-stat-note">{loading ? "Loading…" : `${dash.stats.pending} pending`}</p>
-          </article>
-        </div>
-      </motion.section>
     </div>
   );
 }
