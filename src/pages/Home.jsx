@@ -233,30 +233,26 @@ function ReviewerHome({ employee }) {
 
       <CompletionPie people={piePeople} />
 
-      <div className="dash-mid-grid">
-        <motion.section
-          className="panel dash-status"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05, duration: 0.35 }}
-        >
-          <div className="dash-status-head">
-            <h2 className="dash-card-title">Faculty Reviews</h2>
+      <motion.section
+        className="panel review-cta"
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05, duration: 0.35 }}
+      >
+        <div className="review-cta-copy">
+          <div className="review-cta-title">
+            <h2>Faculty Reviews</h2>
             <span className="cycle-badge">{loading ? "Loading" : scope}</span>
           </div>
-          <p className="dash-welcome-text">
-            Open a faculty member to read their goals and achievement notes, download attachments and
-            score each item.
-          </p>
-          <div className="dash-status-actions">
-            <Link className="btn btn-primary" to="/review">
-              Open Faculty Reviews
-            </Link>
-          </div>
-        </motion.section>
+          <p>Read goals and achievement notes, check attachments and score each item.</p>
+        </div>
+        <Link className="btn btn-primary review-cta-btn" to="/review">
+          Open Faculty Reviews
+          <span aria-hidden="true">→</span>
+        </Link>
+      </motion.section>
 
-        <DeadlinesCard rows={dash.deadlineRows} error={error} />
-      </div>
+      <DeadlinesCard rows={dash.deadlineRows} error={error} />
     </div>
   );
 }
