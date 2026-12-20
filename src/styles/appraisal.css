@@ -317,3 +317,27 @@
 .it-desc-text { display: grid; gap: 2px; min-width: 0; }
 .it-target { font-size: 11.5px; line-height: 1.3; color: var(--muted); }
 .it-foot-label small { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
+
+/* Breakthrough section */
+.breakthrough-panel { padding: 14px 18px; margin-bottom: 14px; }
+.bt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.bt-title { margin: 0; font-family: var(--font-head); font-size: 16px; font-weight: 600; color: var(--navy); }
+.bt-score { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.bt-score input {
+  width: 84px; height: 34px; padding: 0 10px; text-align: center; font: inherit; font-weight: 600;
+  color: var(--navy); background: #fffdf6; border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.bt-body { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+.bt-body textarea {
+  width: 100%; min-height: 58px; padding: 8px 10px; resize: vertical; font: inherit; font-size: 13.5px;
+  color: var(--text); background: #fffdf6; border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.bt-files { display: grid; gap: 8px; }
+.bt-file-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bt-upload-btn { padding: 6px 12px; font-size: 12.5px; }
+.bt-hint { font-size: 11.5px; color: var(--muted); }
+.bt-file-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; }
+.bt-file-list li { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 720px) {
+  .bt-body { grid-template-columns: 1fr; }
+}

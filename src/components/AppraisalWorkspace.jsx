@@ -174,6 +174,99 @@ function SummaryView({ subject, entries, form }) {
   );
 }
 
+function BreakthroughPanel({
+  category,
+  value,
+  canEdit,
+  canUpload,
+  files,
+  uploading,
+  onChange,
+  onUpload,
+  onRemove,
+  onDownload,
+  onPreview
+}) {
+  const fileInput = useRef(null);
+  return (
+    <section className="panel breakthrough-panel" aria-label="Breakthrough">
+      <div className="bt-head">
+        <h3 className="bt-title">Breakthrough</h3>
+        <label className="bt-score">
+          <span>Score</span>
+          <input
+            type="number"
+            min={0}
+            step="any"
+            inputMode="decimal"
+            disabled={!canEdit}
+            value={value.score}
+            placeholder="0"
+            onChange={(event) => onChange({ score: event.target.value })}
+          />
+        </label>
+      </div>
+
+      <div className="bt-body">
+        <textarea
+          rows={2}
+          maxLength={2000}
+          disabled={!canEdit}
+          placeholder={canEdit ? `Key breakthrough contribution under ${category.name}…` : "No breakthrough recorded."}
+          value={value.notes}
+          onChange={(event) => onChange({ notes: event.target.value })}
+        />
+
+        <div className="bt-files">
+          <div className="bt-file-bar">
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              hidden
+              accept={FILE_LIMITS.accept}
+              onChange={(event) => {
+                const list = [...event.target.files];
+                event.target.value = "";
+                if (list.length) onUpload(list);
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-outline bt-upload-btn"
+              disabled={!canUpload || uploading || files.length >= FILE_LIMITS.maxPerItem}
+              onClick={() => fileInput.current?.click()}
+            >
+              {uploading ? "Uploading…" : "Attach PDF"}
+            </button>
+            <span className="bt-hint">PDF · max 25 KB</span>
+          </div>
+
+          {files.length ? (
+            <ul className="bt-file-list">
+              {files.map((file) => (
+                <li key={file.id}>
+                  <button type="button" className="attachment-name" onClick={() => onPreview(file)}>
+                    {file.name}
+                  </button>
+                  <button type="button" className="attachment-action" onClick={() => onDownload(file)}>
+                    Download
+                  </button>
+                  {canUpload ? (
+                    <button type="button" className="attachment-remove" onClick={() => onRemove(file)}>
+                      Remove
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /**
  * One staff member's appraisal, one category per screen.
  * `viewerRole` decides which columns are editable and `basePath` where the timeline links go.
@@ -188,8 +281,10 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
   const [phases, setPhases] = useState(null);
   const [form, setForm] = useState(null);
   const [entries, setEntries] = useState({});
+  const [breakthroughs, setBreakthroughs] = useState({});
   const [attachments, setAttachments] = useState({});
   const savedRef = useRef({});
+  const btTimerRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [invalid, setInvalid] = useState({});
@@ -201,8 +296,13 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([Api.getDeadlines(), Api.getForm(subject.designation), Api.listAttachments(subject.userId)])
-      .then(async ([deadlines, loadedForm, files]) => {
+    Promise.all([
+      Api.getDeadlines(),
+      Api.getForm(subject.designation),
+      Api.listAttachments(subject.userId),
+      Api.getBreakthroughs(subject.userId)
+    ])
+      .then(async ([deadlines, loadedForm, files, loadedBt]) => {
         const loaded = await Api.getEntries(subject.userId, loadedForm);
         if (!active) return;
         setPhases(getPhases(deadlines));
@@ -210,6 +310,7 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
         setEntries(loaded);
         savedRef.current = loaded;
         setAttachments(files);
+        setBreakthroughs(loadedBt);
       })
       .catch((err) => active && setLoadError(err.message || "Unable to load appraisal."))
       .finally(() => active && setLoading(false));
@@ -466,27 +567,52 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
         {isSummary ? (
           <SummaryView subject={subject} entries={entries} form={form} />
         ) : (
-          <section className="panel category" data-category={category.code}>
-            <div className="category-head">
-              <h2 className="category-name">
-                {category.name}
-              </h2>
-            </div>
+          <>
+            <section className="panel category" data-category={category.code}>
+              <div className="category-head">
+                <h2 className="category-name">
+                  {category.name}
+                </h2>
+              </div>
 
-            <ItemTable
+              <ItemTable
+                category={category}
+                entries={entries}
+                access={access}
+                invalid={invalid}
+                attachments={attachments}
+                uploadingItem={uploadingItem}
+                onChange={handleChange}
+                onUpload={handleUpload}
+                onRemove={handleRemove}
+                onDownload={handleDownload}
+                onPreview={setPreviewFile}
+              />
+            </section>
+
+            <BreakthroughPanel
               category={category}
-              entries={entries}
-              access={access}
-              invalid={invalid}
-              attachments={attachments}
-              uploadingItem={uploadingItem}
-              onChange={handleChange}
-              onUpload={handleUpload}
+              value={breakthroughs[category.code] || { notes: "", score: "" }}
+              canEdit={isSelf && (viewerRole === "staff" || viewerRole === "hod")}
+              canUpload={Boolean(access.achievement?.editable)}
+              files={attachments[`breakthrough-${category.code}`] || []}
+              uploading={uploadingItem === `breakthrough-${category.code}`}
+              onChange={(patch) => {
+                const next = { ...(breakthroughs[category.code] || { notes: "", score: "" }), ...patch };
+                setBreakthroughs((prev) => ({ ...prev, [category.code]: next }));
+                window.clearTimeout(btTimerRef.current);
+                btTimerRef.current = window.setTimeout(() => {
+                  Api.saveBreakthrough(subject.userId, category.code, next).catch((err) =>
+                    setMessage({ tone: "error", text: err.message || "Unable to save breakthrough." })
+                  );
+                }, 500);
+              }}
+              onUpload={(list) => handleUpload(`breakthrough-${category.code}`, list)}
               onRemove={handleRemove}
               onDownload={handleDownload}
               onPreview={setPreviewFile}
             />
-          </section>
+          </>
         )}
       </motion.div>
 

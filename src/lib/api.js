@@ -335,6 +335,40 @@ export const Api = {
     return buildForm(designation, await Api.getKraLimits());
   },
 
+  async getBreakthroughs(userId) {
+    const { data, error } = await supabase
+      .from("appraisal_breakthroughs")
+      .select("category_code, notes, score")
+      .eq("user_id", userId)
+      .eq("academic_year", year());
+    if (error) throw apiError("Unable to load breakthrough details.", error);
+    const map = {};
+    for (const row of data || []) {
+      map[row.category_code] = {
+        notes: row.notes ?? "",
+        score: row.score == null ? "" : String(row.score)
+      };
+    }
+    return map;
+  },
+
+  async saveBreakthrough(userId, categoryCode, { notes, score }) {
+    const trimmed = String(score ?? "").trim();
+    const num = trimmed === "" ? null : Number(trimmed);
+    const { error } = await supabase.from("appraisal_breakthroughs").upsert(
+      {
+        user_id: userId,
+        academic_year: year(),
+        category_code: categoryCode,
+        notes: String(notes ?? "").trim() === "" ? null : String(notes),
+        score: Number.isFinite(num) && num >= 0 ? num : null,
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: "user_id,academic_year,category_code" }
+    );
+    if (error) throw apiError("Unable to save breakthrough.", error);
+  },
+
   /** All item entries for one staff member, keyed by item id. */
   async getEntries(userId, form) {
     const { data, error } = await supabase
