@@ -153,14 +153,9 @@ function StaffHome({ employee }) {
         rows={dash.deadlineRows}
         error={error}
         actions={
-          <>
-            <Link className="btn btn-primary" to="/appraisal/A">
-              Open Appraisal Portal
-            </Link>
-            <Link className="btn btn-outline" to="/reports">
-              Past Year Reports
-            </Link>
-          </>
+          <Link className="btn btn-primary" to="/appraisal/A">
+            Open Appraisal Portal
+          </Link>
         }
       />
     </div>

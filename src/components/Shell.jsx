@@ -209,11 +209,6 @@ export default function Shell() {
                     Faculty Reviews
                   </MenuLink>
                 ) : null}
-                {hasOwnAppraisal ? (
-                  <MenuLink to="/reports" onNavigate={closeDrawer}>
-                    Past Reports
-                  </MenuLink>
-                ) : null}
                 <GuidelinesLink className="drawer-link" onClick={closeDrawer}>
                   Guidelines
                 </GuidelinesLink>
