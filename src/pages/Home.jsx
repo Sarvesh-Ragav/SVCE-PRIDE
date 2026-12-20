@@ -242,7 +242,6 @@ function ReviewerHome({ employee }) {
         <div className="review-cta-copy">
           <div className="review-cta-title">
             <h2>Faculty Reviews</h2>
-            <span className="cycle-badge">{loading ? "Loading" : scope}</span>
           </div>
           <p>Read goals and achievement notes, check attachments and score each item.</p>
         </div>
