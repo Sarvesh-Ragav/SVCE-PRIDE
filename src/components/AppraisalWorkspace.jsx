@@ -8,7 +8,7 @@ import { Calc } from "../lib/calc";
 import { registerFlusher } from "../lib/pendingSaves";
 import { AREAS, COLUMNS } from "../lib/config";
 import { editableFields, formatDate, getAccess, getPhases } from "../lib/phases";
-import { focusField, overallProgress } from "../lib/progress";
+import { focusField } from "../lib/progress";
 import CategoryTimeline from "./CategoryTimeline";
 import ItemTable from "./ItemTable";
 import PageLoader from "./PageLoader";
@@ -240,7 +240,6 @@ export function BreakthroughPanel({
             >
               {uploading ? "Uploading…" : "Attach PDF"}
             </button>
-            <span className="bt-hint">PDF · max 25 KB</span>
           </div>
 
           {files.length ? (
@@ -519,7 +518,6 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
   if (!category && !isSummary) return <Navigate to={`${basePath}/A`} replace />;
 
   const field = focusField(viewerRole, isSelf, phases);
-  const progress = overallProgress(form, entries, field);
   const index = category ? form.categories.indexOf(category) : form.categories.length;
   const prevCode = index > 0 ? form.categories[index - 1].code : null;
   const nextCode = isSummary ? null : index < form.categories.length - 1 ? form.categories[index + 1].code : "summary";
@@ -548,16 +546,6 @@ export default function AppraisalWorkspace({ subject, basePath, backLink }) {
 
       <PhaseStrip phases={phases} />
       <CategoryTimeline categories={form.categories} basePath={basePath} entries={entries} field={field} active={cat} />
-      <p className="progress-note">
-        {progress.filled} of {progress.total} items completed in{" "}
-        {field === "goalSetting"
-          ? "Goal Setting"
-          : field === "goalAchievement"
-            ? "Goal Achievement"
-            : field === "hodScore"
-              ? "HOD Score"
-              : "Principal Score"}
-      </p>
 
       <motion.div
         key={cat}

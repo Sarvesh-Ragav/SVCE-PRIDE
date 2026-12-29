@@ -47,7 +47,6 @@ export function Details({
               value={midCourse}
               onChange={(event) => onChange("midCourseText", event.target.value)}
             />
-            <p className="char-count">{midCourse.length} / 300</p>
           </>
         ) : midCourse.trim() ? (
           <p className="achievement-text">{midCourse}</p>
@@ -75,7 +74,6 @@ export function Details({
               value={text}
               onChange={(event) => onChange("achievementText", event.target.value)}
             />
-            <p className="char-count">{text.length} / 5000</p>
           </>
         ) : text.trim() ? (
           <p className="achievement-text">{text}</p>
@@ -159,9 +157,6 @@ export function Details({
             >
               {uploading ? "Uploading…" : "Attach files"}
             </button>
-            <span className="attachment-hint">
-              PDF only · 25 KB each
-            </span>
           </div>
         ) : null}
       </div>
@@ -284,9 +279,6 @@ export default function ItemTable({
                 <span className="item-no">{row + 1}</span>
                 <span className="it-desc-text">
                   <span>{item.description}</span>
-                  <small className="it-target">
-                    Target: {item.target} · Maximum {item.max}
-                  </small>
                 </span>
               </div>
 
@@ -297,7 +289,6 @@ export default function ItemTable({
                   <label className={`it-cell${editable ? "" : " is-locked"}`} key={column.key} role="cell">
                     <span className="it-label">
                       {column.short}
-                      {isFixedGoal ? " (fixed)" : editable ? "" : " (locked)"}
                     </span>
                     <input
                       type="number"
@@ -374,7 +365,7 @@ export default function ItemTable({
 
       <div className="it-foot" role="row">
         <span className="it-foot-label" role="cell">
-          Total <small>(maximum {Calc.maxOf(category.items)})</small>
+          Total
         </span>
         {columns.map((column) => (
           <output key={column.key} role="cell" aria-label={`${column.label} total`}>

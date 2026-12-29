@@ -213,14 +213,6 @@ export default function CustomAppraisal({ subject, backLink }) {
     ...(hodApplies ? [phases.hodReview] : []),
     phases.principalReview
   ];
-  const focus = isSelf
-    ? phases.achievement.state === "open" || phases.achievement.state === "closed"
-      ? "goalAchievement"
-      : "goalSetting"
-    : viewer.role === "hod"
-      ? "hodScore"
-      : "principalScore";
-  const completed = ids.filter((id) => String(entries[id][focus]).trim() !== "").length;
   const allOpen = ids.every((id) => expanded.has(id));
   const toggleAll = () => setExpanded(allOpen ? new Set() : new Set(ids));
   const totals = Object.fromEntries(columns.map((c) => [c.key, Calc.sum(ids.map((id) => entries[id][c.key]))]));
@@ -352,9 +344,6 @@ export default function CustomAppraisal({ subject, backLink }) {
           </li>
         ))}
       </ul>
-      <p className="progress-note">
-        {completed} of {ids.length} items completed in {CUSTOM_COLUMNS.find((c) => c.key === focus).label}
-      </p>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
         <section className="panel category">
@@ -432,7 +421,6 @@ export default function CustomAppraisal({ subject, backLink }) {
                         <label className={`it-cell${editable ? "" : " is-locked"}`} key={column.key} role="cell">
                           <span className="it-label">
                             {column.short}
-                            {editable ? "" : " (locked)"}
                           </span>
                           <input
                             type="number"
