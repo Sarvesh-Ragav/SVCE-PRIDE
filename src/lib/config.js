@@ -38,11 +38,12 @@ export const COLUMNS = [
   { key: "principalScore", label: "Principal Score" }
 ];
 
+export const CUSTOM_ITEM_ID = "score";
+
 export const CUSTOM_COLUMNS = [
-  { key: "goalSetting", label: "Max marks" },
-  { key: "goalAchievement", label: "Self score" },
-  { key: "hodScore", label: "HOD Score" },
-  { key: "principalScore", label: "Principal Score" }
+  { key: "goalAchievement", label: "Score" },
+  { key: "hodScore", label: "HOD score" },
+  { key: "principalScore", label: "Principal score" }
 ];
 
 export const CUSTOM_ROLES = ["non_teaching", "non_academic"];

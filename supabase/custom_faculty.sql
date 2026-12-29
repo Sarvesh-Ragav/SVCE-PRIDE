@@ -1,4 +1,4 @@
--- Non-teaching and non-academic faculty: own criteria, max marks, self score.
+-- Non-teaching and non-academic faculty: one score entry per person.
 
 drop policy if exists staff_profiles_select_reviewable on public.staff_profiles;
 create policy staff_profiles_select_reviewable
@@ -15,79 +15,7 @@ alter table public.staff_profiles
   add constraint staff_profiles_role_check
   check (role = any (array['staff'::text, 'hod'::text, 'principal'::text, 'hr'::text, 'non_teaching'::text, 'non_academic'::text]));
 
-create table if not exists public.custom_criteria (
-  user_id uuid not null references public.staff_profiles (id) on delete cascade,
-  academic_year text not null,
-  item_id text not null,
-  title text not null,
-  max_marks integer not null,
-  sort_order integer not null default 0,
-  created_at timestamptz not null default now(),
-  primary key (user_id, academic_year, item_id),
-  constraint custom_criteria_title_check check (char_length(trim(title)) between 1 and 200),
-  constraint custom_criteria_max_marks_check check (max_marks >= 1 and max_marks <= 1000)
-);
-
-alter table public.custom_criteria enable row level security;
-
-grant select, insert, update, delete on public.custom_criteria to authenticated;
-grant select, insert, update, delete on public.custom_criteria to service_role;
-
-drop policy if exists custom_criteria_select on public.custom_criteria;
-create policy custom_criteria_select
-  on public.custom_criteria
-  for select
-  to authenticated
-  using ((select private.can_view_staff(user_id)));
-
-drop policy if exists custom_criteria_insert on public.custom_criteria;
-create policy custom_criteria_insert
-  on public.custom_criteria
-  for insert
-  to authenticated
-  with check (
-    user_id = (select auth.uid())
-    and (select private.my_role()) in ('non_teaching', 'non_academic')
-    and private.phase_open(academic_year, 'achievement')
-  );
-
-drop policy if exists custom_criteria_update on public.custom_criteria;
-create policy custom_criteria_update
-  on public.custom_criteria
-  for update
-  to authenticated
-  using (
-    user_id = (select auth.uid())
-    and (select private.my_role()) in ('non_teaching', 'non_academic')
-    and private.phase_open(academic_year, 'achievement')
-  )
-  with check (
-    user_id = (select auth.uid())
-    and (select private.my_role()) in ('non_teaching', 'non_academic')
-    and private.phase_open(academic_year, 'achievement')
-  );
-
-drop policy if exists custom_criteria_delete on public.custom_criteria;
-create policy custom_criteria_delete
-  on public.custom_criteria
-  for delete
-  to authenticated
-  using (
-    user_id = (select auth.uid())
-    and (select private.my_role()) in ('non_teaching', 'non_academic')
-    and private.phase_open(academic_year, 'achievement')
-  );
-
 drop policy if exists entries_delete on public.appraisal_entries;
-create policy entries_delete
-  on public.appraisal_entries
-  for delete
-  to authenticated
-  using (
-    user_id = (select auth.uid())
-    and (select private.my_role()) in ('non_teaching', 'non_academic')
-    and private.phase_open(academic_year, 'achievement')
-  );
 
 create or replace function private.can_view_staff(target uuid)
 returns boolean
@@ -112,39 +40,6 @@ as $$
       else false
     end
 $$;
-
-create or replace function private.enforce_custom_criterion()
-returns trigger
-language plpgsql
-security definer
-set search_path to ''
-as $$
-begin
-  if tg_op = 'UPDATE' and new.max_marks < old.max_marks then
-    if exists (
-      select 1
-      from public.appraisal_entries e
-      where e.user_id = new.user_id
-        and e.academic_year = new.academic_year
-        and e.item_id = new.item_id
-        and (
-          e.achievement_score > new.max_marks
-          or e.hod_score > new.max_marks
-          or e.principal_score > new.max_marks
-        )
-    ) then
-      raise exception 'Max marks is below a score already entered';
-    end if;
-  end if;
-  new.title := trim(new.title);
-  return new;
-end
-$$;
-
-drop trigger if exists custom_criteria_rules on public.custom_criteria;
-create trigger custom_criteria_rules
-  before insert or update on public.custom_criteria
-  for each row execute function private.enforce_custom_criterion();
 
 create or replace function private.enforce_entry_rules()
 returns trigger
@@ -182,7 +77,7 @@ begin
       end if;
       if new.achievement_score is distinct from v_old.achievement_score
          and not private.phase_open(new.academic_year, 'achievement') then
-        raise exception 'Self score is currently locked';
+        raise exception 'Score is currently locked';
       end if;
     else
       if new.goal_setting is distinct from v_old.goal_setting
@@ -234,31 +129,8 @@ begin
     if v_subject_role = 'non_academic' and new.hod_score is not null then
       raise exception 'Non-academic faculty has no HOD score';
     end if;
-    select c.max_marks into v_max
-    from public.custom_criteria c
-    where c.user_id = new.user_id
-      and c.academic_year = new.academic_year
-      and c.item_id = new.item_id;
-    if v_max is null then
-      raise exception 'This criterion does not exist';
-    end if;
-    if new.achievement_score is not null
-       and (tg_op = 'INSERT' or new.achievement_score is distinct from v_old.achievement_score) then
-      if new.achievement_score < 0 or new.achievement_score > v_max then
-        raise exception 'Self score must be from 0 to %', v_max;
-      end if;
-    end if;
-    if new.hod_score is not null
-       and (tg_op = 'INSERT' or new.hod_score is distinct from v_old.hod_score) then
-      if new.hod_score < 0 or new.hod_score > v_max then
-        raise exception 'HOD score must be from 0 to %', v_max;
-      end if;
-    end if;
-    if new.principal_score is not null
-       and (tg_op = 'INSERT' or new.principal_score is distinct from v_old.principal_score) then
-      if new.principal_score < 0 or new.principal_score > v_max then
-        raise exception 'Principal score must be from 0 to %', v_max;
-      end if;
+    if new.item_id <> 'score' then
+      raise exception 'This item is not part of the appraisal';
     end if;
     return new;
   end if;
@@ -410,3 +282,6 @@ begin
   where id = p_id;
 end
 $function$;
+
+drop table if exists public.custom_criteria;
+drop function if exists private.enforce_custom_criterion();

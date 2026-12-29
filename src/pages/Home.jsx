@@ -201,7 +201,8 @@ function ReviewerHome({ employee }) {
         designation: f.designation,
         department: f.department,
         appraised: true,
-        hodApplies: true,
+        custom: f.custom,
+        hodApplies: f.custom ? f.hodApplies : true,
         totalItems: f.totalItems,
         counts: { goals: f.goals, achievements: f.achievements, hod: f.hod, principal: f.principal }
       })),
@@ -256,27 +257,23 @@ function ReviewerHome({ employee }) {
 
 function CustomHome({ employee }) {
   const [phases, setPhases] = useState(() => getPhases(null));
-  const [form, setForm] = useState(() => buildCustomForm([]));
-  const [entries, setEntries] = useState(() => emptyEntries(null));
-  const [loading, setLoading] = useState(true);
+  const [form] = useState(buildCustomForm);
+  const [entries, setEntries] = useState(() => emptyEntries(form));
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    Promise.all([Api.getDeadlines(), Api.getCustomForm(employee.userId)])
-      .then(async ([deadlines, loadedForm]) => {
-        const loaded = await Api.getEntries(employee.userId, loadedForm);
+    Promise.all([Api.getDeadlines(), Api.getEntries(employee.userId, form)])
+      .then(([deadlines, loaded]) => {
         if (!active) return;
         setPhases(getPhases(deadlines));
-        setForm(loadedForm);
         setEntries(loaded);
       })
-      .catch((err) => active && setError(err.message || "Unable to load dashboard."))
-      .finally(() => active && setLoading(false));
+      .catch((err) => active && setError(err.message || "Unable to load dashboard."));
     return () => {
       active = false;
     };
-  }, [employee.userId]);
+  }, [employee.userId, form]);
 
   const dash = useMemo(
     () => buildCustomDashboard({ employee, phases, entries, form }),

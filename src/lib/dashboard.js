@@ -87,7 +87,7 @@ export function buildCustomDashboard({ employee, phases, entries, form }) {
   const principal = overallProgress(form, entries, "principalScore");
   const hodApplies = employee.role === "non_teaching";
   const rows = [
-    ["achievement", "Self score", phases.achievement, self.total > 0 && self.filled === self.total],
+    ["achievement", "Score", phases.achievement, self.total > 0 && self.filled === self.total],
     ...(hodApplies ? [["hodReview", "HOD score", phases.hodReview, hod.total > 0 && hod.filled === hod.total]] : []),
     ["principalReview", "Principal score", phases.principalReview, principal.total > 0 && principal.filled === principal.total]
   ];

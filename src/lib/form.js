@@ -2,6 +2,8 @@
 // Heads (NAAC, NBA, ...) are the screens; every line carries its target, its T/R/A tag and the
 // maximum score that limits every entry on it.
 
+import { CUSTOM_ITEM_ID } from "./config";
+
 const CODES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 export function buildForm(designation, rows) {
@@ -36,26 +38,16 @@ export function buildForm(designation, rows) {
   };
 }
 
-export function buildCustomForm(criteria) {
-  const items = (criteria || [])
-    .slice()
-    .sort((a, b) => a.sort_order - b.sort_order || String(a.item_id).localeCompare(String(b.item_id)))
-    .map((row) => ({
-      id: row.item_id,
-      description: row.title,
-      target: "",
-      area: "",
-      max: Number(row.max_marks)
-    }));
-  const category = { code: "A", name: "Criteria", items };
+export function buildCustomForm() {
+  const item = { id: CUSTOM_ITEM_ID, description: "Score", target: "", area: "", max: 0 };
   return {
     designation: "",
     custom: true,
-    categories: items.length ? [category] : [],
-    items,
-    itemIds: items.map((item) => item.id),
-    itemById: new Map(items.map((item) => [item.id, item])),
-    total: items.reduce((sum, item) => sum + item.max, 0)
+    categories: [{ code: "A", name: "Score", items: [item] }],
+    items: [item],
+    itemIds: [item.id],
+    itemById: new Map([[item.id, item]]),
+    total: 0
   };
 }
 
