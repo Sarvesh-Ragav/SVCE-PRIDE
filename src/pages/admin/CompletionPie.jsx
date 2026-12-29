@@ -63,7 +63,7 @@ export default function CompletionPie({ people }) {
         <h2 className="section-title">{heading}</h2>
         {departments.length > 0 ? (
           <label className="pie-filter">
-            <span className="sr-only">Filter by department</span>
+            <span className="visually-hidden">Filter by department</span>
             <select
               value={activeDept}
               onChange={(e) => {
@@ -134,7 +134,6 @@ export default function CompletionPie({ people }) {
                     </li>
                   ))}
                 </ul>
-                <p className="pie-tip-hint">Click to see the names</p>
               </div>
             ) : null}
           </div>

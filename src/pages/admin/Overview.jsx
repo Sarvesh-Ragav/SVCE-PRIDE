@@ -9,7 +9,7 @@ const STATE_PILL = {
   unset: ["neutral", "Not set"]
 };
 
-function Stat({ label, value, total, hint }) {
+function Stat({ label, value, total }) {
   const percent = total ? Math.round((value / total) * 100) : 0;
   return (
     <div className="admin-stat panel">
@@ -21,7 +21,6 @@ function Stat({ label, value, total, hint }) {
       <div className="meter-bar" aria-hidden="true">
         <span style={{ width: `${percent}%` }} />
       </div>
-      <p className="admin-stat-hint">{hint}</p>
     </div>
   );
 }
@@ -33,17 +32,12 @@ export default function Overview({ people, phases }) {
 
   return (
     <>
-      <p className="workspace-meta">
-        {all.people} faculty and HODs · {people.length - all.people} other accounts · figures count people who have
-        filled in every item
-      </p>
-
       <div className="admin-stats">
-        <Stat label="Goal Setting" value={all.goals} total={all.people} hint="Goals entered for every item" />
-        <Stat label="Mid-Course Review" value={all.midCourse} total={all.people} hint="Mid-course note entered for every item" />
-        <Stat label="Goal Achievement" value={all.achievements} total={all.people} hint="Achievements entered for every item" />
-        <Stat label="HOD Review" value={all.hod} total={all.hodTargets} hint="Faculty fully scored by their HOD" />
-        <Stat label="Principal Review" value={all.principal} total={all.people} hint="Staff fully scored by the Principal" />
+        <Stat label="Goal Setting" value={all.goals} total={all.people} />
+        <Stat label="Mid-Course Review" value={all.midCourse} total={all.people} />
+        <Stat label="Goal Achievement" value={all.achievements} total={all.people} />
+        <Stat label="HOD Review" value={all.hod} total={all.hodTargets} />
+        <Stat label="Principal Review" value={all.principal} total={all.people} />
       </div>
 
       <CompletionPie people={people} />

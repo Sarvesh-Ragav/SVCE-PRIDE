@@ -94,8 +94,7 @@ export default function Reports() {
         }
       >
         <p>
-          The report for <span>{missingYear}</span> cannot be downloaded yet, because no report file has
-          been added.
+          No report file for <span>{missingYear}</span>.
         </p>
       </Modal>
     </>

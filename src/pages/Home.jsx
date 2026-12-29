@@ -190,7 +190,6 @@ function ReviewerHome({ employee }) {
     () => buildReviewerDashboard({ employee, phases, faculty }),
     [employee, phases, faculty]
   );
-  const scope = employee.role === "hod" ? "Your team" : "All staff and HODs";
   const stat = (value) => (loading ? <NullValue /> : value);
   const piePeople = useMemo(
     () =>
@@ -242,7 +241,6 @@ function ReviewerHome({ employee }) {
           <div className="review-cta-title">
             <h2>Faculty Reviews</h2>
           </div>
-          <p>Read goals and achievement notes, check attachments and score each item.</p>
         </div>
         <Link className="btn btn-primary review-cta-btn" to="/review">
           Open Faculty Reviews

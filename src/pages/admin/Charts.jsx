@@ -141,13 +141,11 @@ export default function Charts({ people }) {
     <div className="chart-grid">
       <section className="panel chart-card" aria-label="Stage progress">
         <h3 className="chart-title">Progress by stage</h3>
-        <p className="chart-note">People who have completed, started or not begun each stage.</p>
         <ProgressBars rows={stageProgress(people)} />
       </section>
 
       <section className="panel chart-card chart-wide" aria-label="Average score by head">
         <h3 className="chart-title">Average score by head</h3>
-        <p className="chart-note">Average points per head, over the people who have entered scores for that stage.</p>
         <Legend />
         <GroupedBars groups={headAverages(people)} unit="points" />
       </section>
@@ -155,7 +153,6 @@ export default function Charts({ people }) {
       {departments.length > 1 ? (
         <section className="panel chart-card chart-wide" aria-label="Average total by department">
           <h3 className="chart-title">Average total by department</h3>
-          <p className="chart-note">Average of each person's overall total at every stage.</p>
           <Legend />
           <GroupedBars groups={departments} unit="points" />
         </section>

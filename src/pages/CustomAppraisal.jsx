@@ -372,7 +372,6 @@ export default function CustomAppraisal({ subject, backLink }) {
               {columns.map((column) => (
                 <span key={column.key} role="columnheader" className={access[column.key].editable ? "is-open" : "is-locked"}>
                   <strong>{column.label}</strong>
-                  <small>{access[column.key].note}</small>
                 </span>
               ))}
               <span role="columnheader">Details</span>
@@ -443,7 +442,7 @@ export default function CustomAppraisal({ subject, backLink }) {
                             disabled={!editable}
                             value={entry[column.key]}
                             placeholder={editable ? (isMax ? "Max" : max ? `0–${max}` : "0") : "—"}
-                            title={errors[column.key] || access[column.key].note}
+                            title={errors[column.key] || undefined}
                             aria-label={`Item ${row + 1} ${column.label}`}
                             className={errors[column.key] ? "is-invalid" : undefined}
                             onChange={(event) => change(id, column.key, event.target.value)}

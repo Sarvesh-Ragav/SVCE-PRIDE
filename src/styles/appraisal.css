@@ -100,11 +100,11 @@
   border-bottom: 1px solid var(--line); background: #f7f0e0;
   font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
 }
-.it-head { align-items: stretch; }
-.it-head > span:first-child, .it-head > span:last-child { align-self: start; padding-top: 1.35em; line-height: 1.35; }
+.it-head { align-items: end; }
+.it-head > span:first-child, .it-head > span:last-child { align-self: end; line-height: 1.35; }
 .it-head strong {
   display: flex; align-items: flex-end; justify-content: center; text-align: center;
-  min-height: 2.7em; line-height: 1.35; font-weight: 600; /* two lines reserved so every title ends on one baseline */
+  line-height: 1.35; font-weight: 600;
 }
 .it-head small {
   display: block; min-height: 2.7em; margin-top: 3px; font-size: 10.5px; letter-spacing: 0; text-transform: none;

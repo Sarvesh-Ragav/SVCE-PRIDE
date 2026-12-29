@@ -178,7 +178,6 @@ export default function Shell() {
               </div>
 
               <nav className="drawer-nav" aria-label="Main">
-                <p className="drawer-section">Navigate</p>
                 {isHr ? (
                   <>
                     <MenuLink to="/admin" end onNavigate={closeDrawer}>

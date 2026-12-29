@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Modal from "../../components/Modal";
 import { Api } from "../../lib/api";
 import { AREAS, CONFIG, nextYear, normalizeYear } from "../../lib/config";
@@ -64,13 +64,6 @@ export default function Import({ data, onImported }) {
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
-  const [history, setHistory] = useState([]);
-
-  const loadHistory = () =>
-    Api.listKraImports().then(setHistory, () => setHistory([]));
-  useEffect(() => {
-    loadHistory();
-  }, []);
 
   const current = useMemo(() => {
     const byDesignation = new Map();
@@ -113,7 +106,6 @@ export default function Import({ data, onImported }) {
   const year = normalizeYear(yearText);
   const startsNewYear = Boolean(year) && year !== CONFIG.academicYear;
   // A year that was imported before: going back to it keeps the scores people saved in it.
-  const returning = startsNewYear && history.some((row) => row.academic_year === year);
   // Saved scores only matter when this replaces the year that is running now.
   const impact = useMemo(() => {
     if (!result?.rows.length) return null;
@@ -128,12 +120,11 @@ export default function Import({ data, onImported }) {
       await onImported();
       setDone(
         startsNewYear
-          ? `Imported ${result.fileName}. Academic year ${year} is now active${returning ? "" : ", with the new forms. Check its dates on the Timelines tab"}.`
-          : `Imported ${result.fileName}. The new appraisal forms are in use now.`
+          ? `Imported ${result.fileName}. Academic year ${year} is now active.`
+          : `Imported ${result.fileName}.`
       );
       setResult(null);
       setConfirming(false);
-      loadHistory();
     } catch (err) {
       setError(err.message || "Unable to import.");
       setConfirming(false);
@@ -192,14 +183,12 @@ export default function Import({ data, onImported }) {
             </div>
             {!year ? (
               <p className="form-error">Enter the year like 2027–28.</p>
-            ) : startsNewYear ? (
-              <p className="admin-sub import-sub">{returning ? `Switches back to ${year}.` : `Starts academic year ${year}.`}</p>
             ) : null}
 
             {result.errors.length ? (
               <div className="import-box import-box-error" role="alert">
                 <p>
-                  <strong>This workbook cannot be imported. Fix these and upload it again.</strong>
+                  <strong>This workbook cannot be imported.</strong>
                 </p>
                 <ul>
                   {result.errors.slice(0, 30).map((text, i) => (
@@ -323,8 +312,8 @@ export default function Import({ data, onImported }) {
       >
         <p className="muted-copy">
           {startsNewYear
-            ? `Academic year ${year} becomes the active year, using the forms in ${result?.fileName}. Everyone sees it straight away${returning ? ", with the scores already saved in it" : ", with nothing filled in yet"}. ${CONFIG.academicYear} stays on record.`
-            : `The forms for AY ${year} will be replaced with the contents of ${result?.fileName}. Everyone sees the new lines and maximum scores straight away.`}
+            ? `Academic year ${year} will use ${result?.fileName}.`
+            : `AY ${year} forms will be replaced with ${result?.fileName}.`}
         </p>
       </Modal>
     </>

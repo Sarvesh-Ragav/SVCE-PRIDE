@@ -62,7 +62,6 @@ export default function ReviewList() {
 
   const scoreKey = employee.role === "hod" ? "hod" : "principal";
   const scoreLabel = employee.role === "hod" ? "HOD scored" : "Principal scored";
-  const scope = employee.role === "hod" ? "Your team" : "All staff and HODs";
   const visibleStages = STAGES.filter((s) =>
     employee.role === "hod" ? s.key !== "principal_review" : s.key !== "hod_review"
   );
@@ -119,7 +118,7 @@ export default function ReviewList() {
     <>
       <h1 className="page-title">Faculty Reviews</h1>
       <p className="workspace-meta">
-        {scope} · {faculty.length} faculty member{faculty.length === 1 ? "" : "s"} · {stageInfo.label}:{" "}
+        {faculty.length} faculty member{faculty.length === 1 ? "" : "s"} · {stageInfo.label}:{" "}
         {phases[stageInfo.phase].hint}
       </p>
 

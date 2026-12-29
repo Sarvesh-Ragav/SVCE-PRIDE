@@ -258,9 +258,6 @@ export default function ItemTable({
         {columns.map((column) => (
           <span key={column.key} role="columnheader" className={column.access.editable ? "is-open" : "is-locked"}>
             <strong>{column.label}</strong>
-            <small>
-              {column.access.note}
-            </small>
           </span>
         ))}
         <span role="columnheader">Details</span>
@@ -307,7 +304,7 @@ export default function ItemTable({
                       readOnly={isFixedGoal}
                       value={isFixedGoal ? item.max : entry[column.key]}
                       placeholder={editable ? `0–${item.max}` : "—"}
-                      title={isFixedGoal ? `Fixed at maximum score (${item.max})` : invalid[item.id]?.[column.key] || column.access.note}
+                      title={isFixedGoal ? undefined : invalid[item.id]?.[column.key] || undefined}
                       aria-label={`Item ${row + 1} ${column.label}`}
                       className={!isFixedGoal && invalid[item.id]?.[column.key] ? "is-invalid" : undefined}
                       onChange={isFixedGoal ? undefined : (event) => onChange(item.id, column.key, event.target.value)}

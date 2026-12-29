@@ -139,7 +139,7 @@ function ReportTable({ rows }) {
     <div className="report-preview">
       <p className="admin-sub">
         {body.length > shown.length
-          ? `Showing the first ${shown.length} of ${body.length} rows. Download the CSV for all rows.`
+          ? `${shown.length} of ${body.length} rows`
           : `${body.length} ${body.length === 1 ? "row" : "rows"}`}
       </p>
       <div className="admin-table-wrap report-preview-scroll">
