@@ -213,7 +213,7 @@ export function BreakthroughPanel({
           rows={2}
           maxLength={2000}
           disabled={!canEdit}
-          placeholder={canEdit ? placeholder || `Key breakthrough contribution under ${category.name}…` : "No breakthrough recorded."}
+          placeholder={canEdit ? placeholder || `Key breakthrough under ${category.name}…` : "No breakthrough recorded."}
           value={value.notes}
           onChange={(event) => onChange({ notes: event.target.value })}
         />

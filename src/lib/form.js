@@ -68,7 +68,7 @@ export function buildCustomForm(rows = []) {
   return {
     designation: "",
     custom: true,
-    categories: items.length ? [{ code: "A", name: "Contributions", items }] : [],
+    categories: items.length ? [{ code: "A", name: "Key Research Areas", items }] : [],
     items,
     itemIds: items.map((item) => item.id),
     itemById: new Map(items.map((item) => [item.id, item])),

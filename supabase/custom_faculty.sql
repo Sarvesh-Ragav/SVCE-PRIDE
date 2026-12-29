@@ -114,7 +114,7 @@ begin
       if new.contribution is distinct from v_old.contribution
          and not (private.phase_open(new.academic_year, 'goal_setting')
                   or private.phase_open(new.academic_year, 'achievement')) then
-        raise exception 'Contributions are currently locked';
+        raise exception 'Key research areas are currently locked';
       end if;
       if new.goal_setting is distinct from v_old.goal_setting
          and not private.phase_open(new.academic_year, 'goal_setting') then
@@ -185,7 +185,7 @@ begin
          select 1 from public.appraisal_entries e
          where e.user_id = new.user_id and e.academic_year = new.academic_year and e.item_id = new.item_id
        ) then
-      raise exception 'This contribution does not exist';
+      raise exception 'This key research area does not exist';
     end if;
     new.contribution := nullif(trim(new.contribution), '');
     v_max := new.goal_setting;

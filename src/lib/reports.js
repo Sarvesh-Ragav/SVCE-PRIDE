@@ -301,7 +301,7 @@ export function individualReport(person) {
   ];
   if (person.custom) {
     const columns = CUSTOM_COLUMNS.filter((c) => c.key !== "hodScore" || person.hodApplies);
-    rows.push(["Item No", "Contribution", ...columns.map((c) => c.label), "Achievements & Work Completed", "File Names"]);
+    rows.push(["Item No", "Key Research Area", ...columns.map((c) => c.label), "Achievements & Work Completed", "File Names"]);
     person.form.items.forEach((item, index) => {
       const e = person.entries[item.id];
       rows.push([index + 1, item.description, ...columns.map((c) => e[c.key]), e.achievementText, (person.files[item.id] || []).join("; ")]);

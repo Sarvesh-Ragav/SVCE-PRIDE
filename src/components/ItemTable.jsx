@@ -169,6 +169,14 @@ export function Details({
   );
 }
 
+export function DetailsToggle({ open, onToggle }) {
+  return (
+    <button type="button" className="details-toggle" aria-expanded={open} onClick={onToggle}>
+      {open ? "Hide all details" : "Show all details"}
+    </button>
+  );
+}
+
 /**
  * Compact entry table for one category: the four scores sit side by side on one row per item
  * (Tab / Enter moves down a column, spreadsheet style); text and files live in a collapsible
@@ -247,20 +255,20 @@ export default function ItemTable({
     <div className="item-table" ref={tableRef} role="table" aria-label={`${category.name} items`}>
       {expandable.length > 0 ? (
         <div className="it-toolbar">
-          <button type="button" className="text-link" onClick={toggleAll}>
-            {allOpen ? "Hide all details" : "Show all details"}
-          </button>
+          <DetailsToggle open={allOpen} onToggle={toggleAll} />
         </div>
       ) : null}
 
       <div className="it-head" role="row">
-        <span role="columnheader">Contribution</span>
+        <span role="columnheader">Key Research Area</span>
         {columns.map((column) => (
           <span key={column.key} role="columnheader" className={column.access.editable ? "is-open" : "is-locked"}>
             <strong>{column.label}</strong>
           </span>
         ))}
-        <span role="columnheader">Details</span>
+        <span role="columnheader">
+          <DetailsToggle open={allOpen} onToggle={toggleAll} />
+        </span>
       </div>
 
       {category.items.map((item, row) => {

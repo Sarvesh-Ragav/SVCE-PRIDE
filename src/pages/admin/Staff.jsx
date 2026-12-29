@@ -94,7 +94,7 @@ function FacultyView({ person }) {
 
       {!person.appraised ? null : form.items.length === 0 ? (
         <p className="null-copy">
-          {person.custom ? "No contributions yet." : `No appraisal form is set up for the designation "${person.designation}".`}
+          {person.custom ? "No key research areas yet." : `No appraisal form is set up for the designation "${person.designation}".`}
         </p>
       ) : (
         <>
@@ -163,7 +163,7 @@ function FacultyView({ person }) {
               <table className="admin-table import-lines">
                 <thead>
                   <tr>
-                    <th scope="col">{person.custom ? "Contribution" : "KRA"}</th>
+                    <th scope="col">{person.custom ? "Key Research Area" : "KRA"}</th>
                     {person.custom ? null : <th scope="col">Area</th>}
                     {person.custom ? null : <th scope="col">Max</th>}
                     {columns.map((c) => (

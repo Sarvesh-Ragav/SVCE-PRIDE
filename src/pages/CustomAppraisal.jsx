@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BreakthroughPanel } from "../components/AppraisalWorkspace";
-import { Details } from "../components/ItemTable";
+import { Details, DetailsToggle } from "../components/ItemTable";
 import PageLoader from "../components/PageLoader";
 import PdfPreview from "../components/PdfPreview";
 import { useAuth } from "../context/AuthContext";
@@ -222,6 +222,7 @@ export default function CustomAppraisal({ subject, backLink }) {
       : "principalScore";
   const completed = ids.filter((id) => String(entries[id][focus]).trim() !== "").length;
   const allOpen = ids.every((id) => expanded.has(id));
+  const toggleAll = () => setExpanded(allOpen ? new Set() : new Set(ids));
   const totals = Object.fromEntries(columns.map((c) => [c.key, Calc.sum(ids.map((id) => entries[id][c.key]))]));
 
   function change(id, field, value) {
@@ -358,23 +359,23 @@ export default function CustomAppraisal({ subject, backLink }) {
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
         <section className="panel category">
           <div className="category-head">
-            <h2 className="category-name">Contributions</h2>
+            <h2 className="category-name">Key Research Areas</h2>
           </div>
-          <div className={`item-table custom-table cols-${columns.length}`} role="table" aria-label="Contributions">
+          <div className={`item-table custom-table cols-${columns.length}`} role="table" aria-label="Key Research Areas">
             <div className="it-toolbar">
-              <button type="button" className="text-link" onClick={() => setExpanded(allOpen ? new Set() : new Set(ids))}>
-                {allOpen ? "Hide all details" : "Show all details"}
-              </button>
+              <DetailsToggle open={allOpen} onToggle={toggleAll} />
             </div>
 
             <div className="it-head" role="row">
-              <span role="columnheader">Contribution</span>
+              <span role="columnheader">Key Research Area</span>
               {columns.map((column) => (
                 <span key={column.key} role="columnheader" className={access[column.key].editable ? "is-open" : "is-locked"}>
                   <strong>{column.label}</strong>
                 </span>
               ))}
-              <span role="columnheader">Details</span>
+              <span role="columnheader">
+                <DetailsToggle open={allOpen} onToggle={toggleAll} />
+              </span>
             </div>
 
             {ids.map((id, row) => {
@@ -402,8 +403,8 @@ export default function CustomAppraisal({ subject, backLink }) {
                           type="text"
                           className="custom-contribution"
                           data-contribution={id}
-                          aria-label={`Item ${row + 1} Contribution`}
-                          placeholder="Enter contribution"
+                          aria-label={`Item ${row + 1} Key Research Area`}
+                          placeholder="Enter key research area"
                           maxLength={500}
                           value={entry.contribution}
                           onChange={(event) => change(id, "contribution", event.target.value)}
@@ -518,8 +519,8 @@ export default function CustomAppraisal({ subject, backLink }) {
         </section>
 
         <BreakthroughPanel
-          category={{ code: BT_CODE, name: "Contributions" }}
-          placeholder="Key breakthrough contribution…"
+          category={{ code: BT_CODE, name: "Key Research Areas" }}
+          placeholder="Key breakthrough…"
           value={breakthrough}
           canEdit={isSelf}
           canUpload={canEditDetails}

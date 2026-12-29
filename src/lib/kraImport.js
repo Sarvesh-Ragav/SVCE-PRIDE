@@ -18,6 +18,13 @@ const ALIASES = {
   dean: "Dean"
 };
 
+const HEAD_ALIASES = {
+  "deemed univ.": "Deemed University",
+  "deemed univ": "Deemed University",
+  "deemed uni": "Deemed University",
+  institutional: "Institutional Responsibilities"
+};
+
 const AREA_KEYS = ["T", "R", "A"];
 
 function findHeader(rows) {
@@ -98,7 +105,7 @@ export async function parseWorkbook(arrayBuffer) {
         if (items.length) break; // the table ended (Total row or blank)
         continue;
       }
-      const head = norm(cells[header.head]);
+      const head = HEAD_ALIASES[key(cells[header.head])] || norm(cells[header.head]);
       const kra = norm(cells[header.kra]);
       const target = header.target >= 0 ? norm(cells[header.target]) : "";
       const area = norm(cells[header.area]).toUpperCase();
