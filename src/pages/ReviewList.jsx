@@ -199,7 +199,7 @@ export default function ReviewList() {
                       </div>
                       <div className="review-card-meters">
                         <Meter
-                          label={person.custom ? "Max marks" : "Goals set"}
+                          label={person.custom ? "Goal setting" : "Goals set"}
                           value={person.goals}
                           total={person.totalItems}
                         />

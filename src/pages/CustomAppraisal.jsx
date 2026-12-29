@@ -35,7 +35,7 @@ function rowErrors(entry) {
   const maxText = String(entry.goalSetting ?? "").trim();
   const max = maxText === "" ? null : Calc.parseScore(maxText);
   if (maxText !== "" && (max === null || max < 1 || max > 1000)) {
-    errors.goalSetting = "Max Marks must be a number from 1 to 1000.";
+    errors.goalSetting = "Goal Setting must be a number from 1 to 1000.";
   }
   for (const field of SCORE_FIELDS) {
     const text = String(entry[field] ?? "").trim();
@@ -208,7 +208,7 @@ export default function CustomAppraisal({ subject, backLink }) {
   const columns = CUSTOM_COLUMNS.filter((c) => c.key !== "hodScore" || hodApplies);
   const canEdit = fields.length > 0;
   const strip = [
-    { ...phases.goalSetting, label: "Max Marks" },
+    phases.goalSetting,
     { ...phases.achievement, label: "Self Score" },
     ...(hodApplies ? [phases.hodReview] : []),
     phases.principalReview
@@ -430,7 +430,7 @@ export default function CustomAppraisal({ subject, backLink }) {
                             inputMode="decimal"
                             disabled={!editable}
                             value={entry[column.key]}
-                            placeholder={editable ? (isMax ? "Max" : max ? `0–${max}` : "0") : "—"}
+                            placeholder={editable ? (isMax ? "0" : max ? `0–${max}` : "0") : "—"}
                             title={errors[column.key] || undefined}
                             aria-label={`Item ${row + 1} ${column.label}`}
                             className={errors[column.key] ? "is-invalid" : undefined}

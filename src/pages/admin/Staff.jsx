@@ -53,7 +53,7 @@ function FacultyView({ person }) {
   ];
   const stages = person.custom
     ? [
-        ["Max Marks", person.counts.goals, true],
+        ["Goal Setting", person.counts.goals, true],
         ["Self Score", person.counts.achievements, true],
         ["HOD Score", person.counts.hod, person.hodApplies],
         ["Principal Score", person.counts.principal, true]

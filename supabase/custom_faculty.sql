@@ -118,7 +118,7 @@ begin
       end if;
       if new.goal_setting is distinct from v_old.goal_setting
          and not private.phase_open(new.academic_year, 'goal_setting') then
-        raise exception 'Max marks is currently locked';
+        raise exception 'Goal setting is currently locked';
       end if;
       if (new.achievement_score is distinct from v_old.achievement_score
           or new.achievement_text is distinct from v_old.achievement_text)
@@ -191,10 +191,10 @@ begin
     v_max := new.goal_setting;
     if v_max is not null then
       if v_max < 1 or v_max > 1000 then
-        raise exception 'Max marks must be from 1 to 1000';
+        raise exception 'Goal setting must be from 1 to 1000';
       end if;
       if new.achievement_score > v_max or new.hod_score > v_max or new.principal_score > v_max then
-        raise exception 'Scores cannot be more than the max marks (%)', v_max;
+        raise exception 'Scores cannot be more than the goal setting (%)', v_max;
       end if;
     end if;
     return new;

@@ -39,7 +39,7 @@ export const COLUMNS = [
 ];
 
 export const CUSTOM_COLUMNS = [
-  { key: "goalSetting", label: "Max Marks", short: "Max" },
+  { key: "goalSetting", label: "Goal Setting", short: "Setting" },
   { key: "goalAchievement", label: "Self Score", short: "Self" },
   { key: "hodScore", label: "HOD Score", short: "HOD" },
   { key: "principalScore", label: "Principal Score", short: "Principal" }
