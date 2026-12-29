@@ -199,9 +199,13 @@ export default function ReviewList() {
                         <p>{person.department}</p>
                       </div>
                       <div className="review-card-meters">
-                        {person.custom ? null : <Meter label="Goals set" value={person.goals} total={person.totalItems} />}
                         <Meter
-                          label={person.custom ? "Score" : "Achievements"}
+                          label={person.custom ? "Max marks" : "Goals set"}
+                          value={person.goals}
+                          total={person.totalItems}
+                        />
+                        <Meter
+                          label={person.custom ? "Self score" : "Achievements"}
                           value={person.achievements}
                           total={person.totalItems}
                         />

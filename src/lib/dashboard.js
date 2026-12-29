@@ -82,14 +82,16 @@ export function buildStaffDashboard({ employee, phases, entries, form }) {
 }
 
 export function buildCustomDashboard({ employee, phases, entries, form }) {
+  const max = overallProgress(form, entries, "goalSetting");
   const self = overallProgress(form, entries, "goalAchievement");
   const hod = overallProgress(form, entries, "hodScore");
   const principal = overallProgress(form, entries, "principalScore");
   const hodApplies = employee.role === "non_teaching";
   const rows = [
-    ["achievement", "Score", phases.achievement, self.total > 0 && self.filled === self.total],
-    ...(hodApplies ? [["hodReview", "HOD score", phases.hodReview, hod.total > 0 && hod.filled === hod.total]] : []),
-    ["principalReview", "Principal score", phases.principalReview, principal.total > 0 && principal.filled === principal.total]
+    ["goalSetting", "Max Marks", phases.goalSetting, max.total > 0 && max.filled === max.total],
+    ["achievement", "Self Score", phases.achievement, self.total > 0 && self.filled === self.total],
+    ...(hodApplies ? [["hodReview", "HOD Score", phases.hodReview, hod.total > 0 && hod.filled === hod.total]] : []),
+    ["principalReview", "Principal Score", phases.principalReview, principal.total > 0 && principal.filled === principal.total]
   ];
   return {
     academicYear: CONFIG.academicYear,
@@ -107,8 +109,8 @@ export function buildCustomDashboard({ employee, phases, entries, form }) {
 export function buildReviewerDashboard({ employee, phases, faculty }) {
   const own = employee.role === "hod" ? "hod" : "principal";
   const total = faculty.length;
-  const complete = (key) => faculty.filter((f) => f[key] >= f.totalItems).length;
-  const reviewed = faculty.filter((f) => f[own] >= f.totalItems).length;
+  const complete = (key) => faculty.filter((f) => (!f.custom || f.totalItems > 0) && f[key] >= f.totalItems).length;
+  const reviewed = complete(own);
 
   const rows = [
     ["goalSetting", "Timeline for Goal Setting", phases.goalSetting],

@@ -39,8 +39,8 @@ export default function Overview({ people, phases }) {
       </p>
 
       <div className="admin-stats">
-        <Stat label="Goal Setting" value={all.goals} total={all.goalTargets} hint="Goals entered for every item" />
-        <Stat label="Mid-Course Review" value={all.midCourse} total={all.goalTargets} hint="Mid-course note entered for every item" />
+        <Stat label="Goal Setting" value={all.goals} total={all.people} hint="Goals entered for every item" />
+        <Stat label="Mid-Course Review" value={all.midCourse} total={all.people} hint="Mid-course note entered for every item" />
         <Stat label="Goal Achievement" value={all.achievements} total={all.people} hint="Achievements entered for every item" />
         <Stat label="HOD Review" value={all.hod} total={all.hodTargets} hint="Faculty fully scored by their HOD" />
         <Stat label="Principal Review" value={all.principal} total={all.people} hint="Staff fully scored by the Principal" />

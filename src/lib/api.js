@@ -1,5 +1,5 @@
-import { CONFIG, CUSTOM_ITEM_ID, GUIDELINES_FILE, isCustomRole, setAcademicYear } from "./config";
-import { buildForm, emptyEntries } from "./form";
+import { CONFIG, GUIDELINES_FILE, isCustomRole, setAcademicYear } from "./config";
+import { buildCustomForm, buildForm, customRowFilled, emptyEntries, isCustomRow } from "./form";
 import { supabase } from "./supabase";
 
 const BUCKET = "appraisal-files";
@@ -85,6 +85,7 @@ const text = (value) => (value == null ? "" : String(value));
 
 function toEntry(row) {
   return {
+    contribution: row.contribution ?? "",
     goalSetting: text(row.goal_setting),
     midCourseText: row.mid_course_text ?? "",
     goalAchievement: text(row.achievement_score),
@@ -101,6 +102,7 @@ const toNumber = (value) => {
 
 // Entry field -> DB column
 const COLUMN_FOR = {
+  contribution: ["contribution", (v) => (String(v ?? "").trim() === "" ? null : String(v).trim())],
   goalSetting: ["goal_setting", toNumber],
   midCourseText: ["mid_course_text", (v) => (String(v ?? "").trim() === "" ? null : String(v))],
   goalAchievement: ["achievement_score", toNumber],
@@ -213,7 +215,7 @@ export const Api = {
       ),
       pageAll(
         "appraisal_entries",
-        "user_id, item_id, goal_setting, mid_course_text, achievement_score, achievement_text, hod_score, principal_score, updated_at",
+        "user_id, item_id, contribution, goal_setting, mid_course_text, achievement_score, achievement_text, hod_score, principal_score, updated_at",
         (q) => q.eq("academic_year", year()).order("user_id").order("item_id")
       ),
       pageAll("appraisal_attachments", "id, user_id, item_id, file_name, file_size", (q) =>
@@ -333,6 +335,31 @@ export const Api = {
   /** The appraisal form (heads, lines, targets and maximum scores) for a designation. */
   async getForm(designation) {
     return buildForm(designation, await Api.getKraLimits());
+  },
+
+  /** Self-defined contribution rows for non-teaching and non-academic faculty. */
+  async getCustomEntries(userId) {
+    const { data, error } = await supabase
+      .from("appraisal_entries")
+      .select("item_id, contribution, goal_setting, mid_course_text, achievement_score, achievement_text, hod_score, principal_score")
+      .eq("user_id", userId)
+      .eq("academic_year", year())
+      .order("item_id");
+    if (error) throw apiError("Unable to load appraisal.", error);
+    const rows = (data || []).filter((row) => isCustomRow(row.item_id));
+    return { form: buildCustomForm(rows), entries: Object.fromEntries(rows.map((row) => [row.item_id, toEntry(row)])) };
+  },
+
+  async deleteCustomEntry(userId, itemId) {
+    const { data, error } = await supabase
+      .from("appraisal_entries")
+      .delete()
+      .eq("user_id", userId)
+      .eq("academic_year", year())
+      .eq("item_id", itemId)
+      .select("item_id");
+    if (error) throw apiError("Unable to remove row.", error);
+    if (!data?.length) throw new Error("This row cannot be removed.");
   },
 
   async getBreakthroughs(userId) {
@@ -498,7 +525,7 @@ export const Api = {
         .order("name"),
       supabase
         .from("appraisal_entries")
-        .select("user_id, item_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score")
+        .select("user_id, item_id, contribution, goal_setting, achievement_score, achievement_text, hod_score, principal_score")
         .eq("academic_year", year()),
       Api.getKraLimits()
     ]);
@@ -506,8 +533,12 @@ export const Api = {
     if (entries.error) throw apiError("Unable to load faculty progress.", entries.error);
     const customIds = new Set((profiles.data || []).filter((p) => isCustomRole(p.role)).map((p) => p.id));
     const stats = new Map();
+    const customCount = new Map();
     for (const row of entries.data || []) {
-      if (customIds.has(row.user_id) && row.item_id !== CUSTOM_ITEM_ID) continue;
+      if (customIds.has(row.user_id)) {
+        if (!isCustomRow(row.item_id) || !customRowFilled(row)) continue;
+        customCount.set(row.user_id, (customCount.get(row.user_id) || 0) + 1);
+      }
       const s = stats.get(row.user_id) || { goals: 0, achievements: 0, hod: 0, principal: 0 };
       if (row.goal_setting != null) s.goals += 1;
       if (row.achievement_score != null || (row.achievement_text || "").trim() !== "") s.achievements += 1;
@@ -517,7 +548,7 @@ export const Api = {
     }
     return (profiles.data || []).map((p) => {
       const custom = isCustomRole(p.role);
-      const totalItems = custom ? 1 : limits.filter((row) => row.designation === p.designation).length;
+      const totalItems = custom ? customCount.get(p.id) || 0 : limits.filter((row) => row.designation === p.designation).length;
       const counts = stats.get(p.id) || { goals: 0, achievements: 0, hod: 0, principal: 0 };
       return {
         userId: p.id,

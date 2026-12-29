@@ -10,9 +10,10 @@ function formatSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function Details({
+export function Details({
   item,
   entry,
+  hideMidCourse = false,
   canEditMidCourse,
   canEdit,
   attachments,
@@ -31,6 +32,8 @@ function Details({
   return (
     <div className="it-detail" id={`details-${item.id}`}>
       <div className="it-detail-text">
+        {hideMidCourse ? null : (
+        <>
         <div className="achievement-head">
           <h4 id={`mid-${item.id}`}>Mid-Course Review</h4>
         </div>
@@ -57,8 +60,10 @@ function Details({
             readOnly
           />
         )}
+        </>
+        )}
 
-        <div className="achievement-head" style={{ marginTop: 14 }}>
+        <div className="achievement-head" style={{ marginTop: hideMidCourse ? 0 : 14 }}>
           <h4 id={`ach-${item.id}`}>Achievements &amp; work completed</h4>
         </div>
         {canEdit ? (

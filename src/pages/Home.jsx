@@ -257,23 +257,24 @@ function ReviewerHome({ employee }) {
 
 function CustomHome({ employee }) {
   const [phases, setPhases] = useState(() => getPhases(null));
-  const [form] = useState(buildCustomForm);
-  const [entries, setEntries] = useState(() => emptyEntries(form));
+  const [form, setForm] = useState(buildCustomForm);
+  const [entries, setEntries] = useState({});
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    Promise.all([Api.getDeadlines(), Api.getEntries(employee.userId, form)])
+    Promise.all([Api.getDeadlines(), Api.getCustomEntries(employee.userId)])
       .then(([deadlines, loaded]) => {
         if (!active) return;
         setPhases(getPhases(deadlines));
-        setEntries(loaded);
+        setForm(loaded.form);
+        setEntries(loaded.entries);
       })
       .catch((err) => active && setError(err.message || "Unable to load dashboard."));
     return () => {
       active = false;
     };
-  }, [employee.userId, form]);
+  }, [employee.userId]);
 
   const dash = useMemo(
     () => buildCustomDashboard({ employee, phases, entries, form }),

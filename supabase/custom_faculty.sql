@@ -1,4 +1,4 @@
--- Non-teaching and non-academic faculty: one score entry per person.
+-- Non-teaching and non-academic faculty: contributions they enter themselves.
 
 drop policy if exists staff_profiles_select_reviewable on public.staff_profiles;
 create policy staff_profiles_select_reviewable
@@ -15,7 +15,45 @@ alter table public.staff_profiles
   add constraint staff_profiles_role_check
   check (role = any (array['staff'::text, 'hod'::text, 'principal'::text, 'hr'::text, 'non_teaching'::text, 'non_academic'::text]));
 
+alter table public.appraisal_entries add column if not exists contribution text;
+alter table public.appraisal_entries drop constraint if exists appraisal_entries_contribution_check;
+alter table public.appraisal_entries
+  add constraint appraisal_entries_contribution_check check (contribution is null or char_length(contribution) <= 500);
+
 drop policy if exists entries_delete on public.appraisal_entries;
+create policy entries_delete
+  on public.appraisal_entries
+  for delete
+  to authenticated
+  using (
+    user_id = (select auth.uid())
+    and (select private.my_role()) in ('non_teaching', 'non_academic')
+    and hod_score is null
+    and principal_score is null
+    and (private.phase_open(academic_year, 'goal_setting') or private.phase_open(academic_year, 'achievement'))
+  );
+
+alter policy breakthroughs_insert on public.appraisal_breakthroughs
+  with check (user_id = (select auth.uid()) and (select private.my_role()) = any (array['staff'::text, 'hod'::text, 'non_teaching'::text, 'non_academic'::text]));
+alter policy breakthroughs_update on public.appraisal_breakthroughs
+  using (user_id = (select auth.uid()) and (select private.my_role()) = any (array['staff'::text, 'hod'::text, 'non_teaching'::text, 'non_academic'::text]))
+  with check (user_id = (select auth.uid()) and (select private.my_role()) = any (array['staff'::text, 'hod'::text, 'non_teaching'::text, 'non_academic'::text]));
+
+alter policy attachments_insert on public.appraisal_attachments
+  with check (user_id = (select auth.uid()) and (select private.my_role()) = any (array['staff'::text, 'hod'::text, 'non_teaching'::text, 'non_academic'::text])
+    and private.phase_open(academic_year, 'achievement'));
+alter policy attachments_delete on public.appraisal_attachments
+  using (user_id = (select auth.uid()) and (select private.my_role()) = any (array['staff'::text, 'hod'::text, 'non_teaching'::text, 'non_academic'::text])
+    and private.phase_open(academic_year, 'achievement'));
+
+alter policy appraisal_files_insert on storage.objects
+  with check (bucket_id = 'appraisal-files' and private.folder_user(name) = (select auth.uid())
+    and (select private.my_role()) = any (array['staff'::text, 'hod'::text, 'non_teaching'::text, 'non_academic'::text])
+    and private.phase_open(private.folder_year(name), 'achievement'));
+alter policy appraisal_files_delete on storage.objects
+  using (bucket_id = 'appraisal-files' and private.folder_user(name) = (select auth.uid())
+    and (select private.my_role()) = any (array['staff'::text, 'hod'::text, 'non_teaching'::text, 'non_academic'::text])
+    and private.phase_open(private.folder_year(name), 'achievement'));
 
 create or replace function private.can_view_staff(target uuid)
 returns boolean
@@ -70,14 +108,22 @@ begin
       raise exception 'Scores are entered by the reviewers, not by you';
     end if;
     if v_subject_role in ('non_teaching', 'non_academic') then
-      if new.goal_setting is not null
-         or new.mid_course_text is not null
-         or new.achievement_text is not null then
+      if new.mid_course_text is not null then
         raise exception 'Not allowed';
       end if;
-      if new.achievement_score is distinct from v_old.achievement_score
+      if new.contribution is distinct from v_old.contribution
+         and not (private.phase_open(new.academic_year, 'goal_setting')
+                  or private.phase_open(new.academic_year, 'achievement')) then
+        raise exception 'Contributions are currently locked';
+      end if;
+      if new.goal_setting is distinct from v_old.goal_setting
+         and not private.phase_open(new.academic_year, 'goal_setting') then
+        raise exception 'Max marks is currently locked';
+      end if;
+      if (new.achievement_score is distinct from v_old.achievement_score
+          or new.achievement_text is distinct from v_old.achievement_text)
          and not private.phase_open(new.academic_year, 'achievement') then
-        raise exception 'Score is currently locked';
+        raise exception 'Self score is currently locked';
       end if;
     else
       if new.goal_setting is distinct from v_old.goal_setting
@@ -97,7 +143,8 @@ begin
   elsif v_role = 'hod' then
     if not private.can_view_staff(new.user_id) then raise exception 'Not allowed'; end if;
     if v_subject_role = 'non_academic' then raise exception 'Not allowed'; end if;
-    if new.goal_setting is distinct from v_old.goal_setting
+    if new.contribution is distinct from v_old.contribution
+       or new.goal_setting is distinct from v_old.goal_setting
        or new.mid_course_text is distinct from v_old.mid_course_text
        or new.achievement_score is distinct from v_old.achievement_score
        or new.achievement_text is distinct from v_old.achievement_text
@@ -110,7 +157,8 @@ begin
     end if;
   elsif v_role = 'principal' then
     if not private.can_view_staff(new.user_id) then raise exception 'Not allowed'; end if;
-    if new.goal_setting is distinct from v_old.goal_setting
+    if new.contribution is distinct from v_old.contribution
+       or new.goal_setting is distinct from v_old.goal_setting
        or new.mid_course_text is distinct from v_old.mid_course_text
        or new.achievement_score is distinct from v_old.achievement_score
        or new.achievement_text is distinct from v_old.achievement_text
@@ -129,11 +177,30 @@ begin
     if v_subject_role = 'non_academic' and new.hod_score is not null then
       raise exception 'Non-academic faculty has no HOD score';
     end if;
-    if new.item_id <> 'score' then
+    if new.item_id !~ '^row-[0-9]{3}$' then
       raise exception 'This item is not part of the appraisal';
+    end if;
+    if tg_op = 'INSERT' and new.user_id <> (select auth.uid())
+       and not exists (
+         select 1 from public.appraisal_entries e
+         where e.user_id = new.user_id and e.academic_year = new.academic_year and e.item_id = new.item_id
+       ) then
+      raise exception 'This contribution does not exist';
+    end if;
+    new.contribution := nullif(trim(new.contribution), '');
+    v_max := new.goal_setting;
+    if v_max is not null then
+      if v_max < 1 or v_max > 1000 then
+        raise exception 'Max marks must be from 1 to 1000';
+      end if;
+      if new.achievement_score > v_max or new.hod_score > v_max or new.principal_score > v_max then
+        raise exception 'Scores cannot be more than the max marks (%)', v_max;
+      end if;
     end if;
     return new;
   end if;
+
+  if new.contribution is not null then raise exception 'Not allowed'; end if;
 
   select l.max_score into v_max
   from public.kra_limits l

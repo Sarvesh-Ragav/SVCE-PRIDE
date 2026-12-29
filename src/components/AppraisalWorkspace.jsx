@@ -174,8 +174,9 @@ function SummaryView({ subject, entries, form }) {
   );
 }
 
-function BreakthroughPanel({
+export function BreakthroughPanel({
   category,
+  placeholder,
   value,
   canEdit,
   canUpload,
@@ -212,7 +213,7 @@ function BreakthroughPanel({
           rows={2}
           maxLength={2000}
           disabled={!canEdit}
-          placeholder={canEdit ? `Key breakthrough contribution under ${category.name}…` : "No breakthrough recorded."}
+          placeholder={canEdit ? placeholder || `Key breakthrough contribution under ${category.name}…` : "No breakthrough recorded."}
           value={value.notes}
           onChange={(event) => onChange({ notes: event.target.value })}
         />

@@ -1,6 +1,6 @@
 // HR dashboard maths and CSV reports, built from the rows returned by Api.adminLoad().
 import { Calc } from "./calc";
-import { AREAS, COLUMNS, CONFIG, CUSTOM_COLUMNS, CUSTOM_ITEM_ID, isCustomRole } from "./config";
+import { AREAS, COLUMNS, CONFIG, CUSTOM_COLUMNS, isCustomRole } from "./config";
 import { buildCustomForm, buildForm, emptyEntries } from "./form";
 
 const text = (value) => (value == null ? "" : String(value));
@@ -21,12 +21,18 @@ export function buildDirectory({ profiles, entries, attachments, limits }) {
     if (!forms.has(designation)) forms.set(designation, buildForm(designation, limits));
     return forms.get(designation);
   };
-  const customForm = buildCustomForm();
+  const customRows = new Map();
+  const customIds = new Set(profiles.filter((p) => isCustomRole(p.role)).map((p) => p.id));
+  for (const row of entries) {
+    if (!customIds.has(row.user_id)) continue;
+    if (!customRows.has(row.user_id)) customRows.set(row.user_id, []);
+    customRows.get(row.user_id).push(row);
+  }
   const byId = new Map(profiles.map((p) => [p.id, p]));
   const people = new Map();
   for (const p of profiles) {
     const custom = isCustomRole(p.role);
-    const form = custom ? customForm : formFor(p.designation);
+    const form = custom ? buildCustomForm(customRows.get(p.id) || []) : formFor(p.designation);
     const personEntries = emptyEntries(form);
     people.set(p.id, {
       userId: p.id,
@@ -111,13 +117,11 @@ export function measureState(count, total, applicable = true) {
 export function summarize(people) {
   const appraised = people.filter((p) => p.appraised);
   const hodTargets = appraised.filter((p) => p.hodApplies);
-  const goalTargets = appraised.filter((p) => !p.custom);
   const done = (list, key) => list.filter((p) => p.totalItems > 0 && p.counts[key] >= p.totalItems).length;
   return {
     people: appraised.length,
-    goalTargets: goalTargets.length,
-    goals: done(goalTargets, "goals"),
-    midCourse: done(goalTargets, "midCourse"),
+    goals: done(appraised, "goals"),
+    midCourse: done(appraised, "midCourse"),
     achievements: done(appraised, "achievements"),
     hodTargets: hodTargets.length,
     hod: done(hodTargets, "hod"),
@@ -128,7 +132,7 @@ export function summarize(people) {
 /** True when every stage that applies to the person is fully filled in. */
 export function appraisalComplete(p) {
   const full = (key) => p.totalItems > 0 && p.counts[key] >= p.totalItems;
-  return (p.custom || full("goals")) && full("achievements") && (!p.hodApplies || full("hod")) && full("principal");
+  return full("goals") && full("achievements") && (!p.hodApplies || full("hod")) && full("principal");
 }
 
 /** Completed / In progress slices for the Overview pie, each with its people grouped by department. */
@@ -214,7 +218,7 @@ export function summaryReport(people) {
   for (const column of COLUMNS) head.push(`Total ${column.label}`);
   const rows = [head];
   for (const p of appraised) {
-    const row = [...who(p), p.custom ? "" : p.form.total];
+    const row = [...who(p), p.form.total];
     for (const name of heads) {
       const category = p.form.categories.find((c) => c.name === name);
       const totals = category ? Calc.categoryTotals(category, p.entries) : null;
@@ -262,7 +266,7 @@ export function detailReport(people) {
           item.description,
           item.target,
           item.area,
-          p.custom ? "" : item.max,
+          item.max,
           e.goalSetting,
           e.goalAchievement,
           e.hodScore,
@@ -296,11 +300,14 @@ export function individualReport(person) {
     []
   ];
   if (person.custom) {
-    const entry = person.entries[CUSTOM_ITEM_ID];
-    for (const column of CUSTOM_COLUMNS) {
-      if (column.key === "hodScore" && !person.hodApplies) continue;
-      rows.push([column.label, entry[column.key]]);
-    }
+    const columns = CUSTOM_COLUMNS.filter((c) => c.key !== "hodScore" || person.hodApplies);
+    rows.push(["Item No", "Contribution", ...columns.map((c) => c.label), "Achievements & Work Completed", "File Names"]);
+    person.form.items.forEach((item, index) => {
+      const e = person.entries[item.id];
+      rows.push([index + 1, item.description, ...columns.map((c) => e[c.key]), e.achievementText, (person.files[item.id] || []).join("; ")]);
+    });
+    const totals = Calc.finalTotals(person.form, person.entries);
+    rows.push([], ["", "Total", ...columns.map((c) => totals[c.key])]);
     return rows;
   }
   rows.push(
@@ -361,12 +368,7 @@ export function stageProgress(people) {
   const appraised = people.filter((p) => p.appraised);
   return COLUMNS.map((column) => {
     const key = COUNT_KEY[column.key];
-    const applicable =
-      column.key === "hodScore"
-        ? appraised.filter((p) => p.hodApplies)
-        : column.key === "goalSetting"
-          ? appraised.filter((p) => !p.custom)
-          : appraised;
+    const applicable = column.key === "hodScore" ? appraised.filter((p) => p.hodApplies) : appraised;
     const states = applicable.map((p) => measureState(p.counts[key], p.totalItems));
     return {
       label: column.label,

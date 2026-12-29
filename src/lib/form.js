@@ -2,8 +2,6 @@
 // Heads (NAAC, NBA, ...) are the screens; every line carries its target, its T/R/A tag and the
 // maximum score that limits every entry on it.
 
-import { CUSTOM_ITEM_ID } from "./config";
-
 const CODES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 export function buildForm(designation, rows) {
@@ -38,16 +36,43 @@ export function buildForm(designation, rows) {
   };
 }
 
-export function buildCustomForm() {
-  const item = { id: CUSTOM_ITEM_ID, description: "Score", target: "", area: "", max: 0 };
+export const CUSTOM_MIN_ROWS = 3;
+
+export const customRowId = (n) => `row-${String(n).padStart(3, "0")}`;
+export const isCustomRow = (id) => /^row-\d{3}$/.test(id || "");
+
+/** True once anything has been entered on a self-defined contribution row. */
+export function customRowFilled(row) {
+  return (
+    String(row.contribution || "").trim() !== "" ||
+    row.goal_setting != null ||
+    row.achievement_score != null ||
+    String(row.achievement_text || "").trim() !== "" ||
+    row.hod_score != null ||
+    row.principal_score != null
+  );
+}
+
+/** Form for non-teaching and non-academic faculty, built from the rows they entered. */
+export function buildCustomForm(rows = []) {
+  const items = rows
+    .filter((row) => isCustomRow(row.item_id) && customRowFilled(row))
+    .sort((a, b) => a.item_id.localeCompare(b.item_id))
+    .map((row) => ({
+      id: row.item_id,
+      description: row.contribution || "",
+      target: "",
+      area: "",
+      max: Number(row.goal_setting) || 0
+    }));
   return {
     designation: "",
     custom: true,
-    categories: [{ code: "A", name: "Score", items: [item] }],
-    items: [item],
-    itemIds: [item.id],
-    itemById: new Map([[item.id, item]]),
-    total: 0
+    categories: items.length ? [{ code: "A", name: "Contributions", items }] : [],
+    items,
+    itemIds: items.map((item) => item.id),
+    itemById: new Map(items.map((item) => [item.id, item])),
+    total: items.reduce((sum, item) => sum + item.max, 0)
   };
 }
 
