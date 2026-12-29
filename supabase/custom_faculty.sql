@@ -1,5 +1,15 @@
 -- Non-teaching and non-academic faculty: own criteria, max marks, self score.
 
+drop policy if exists staff_profiles_select_reviewable on public.staff_profiles;
+create policy staff_profiles_select_reviewable
+  on public.staff_profiles
+  for select
+  to authenticated
+  using (
+    role = any (array['staff'::text, 'hod'::text, 'non_teaching'::text, 'non_academic'::text])
+    and (select private.can_view_staff(id))
+  );
+
 alter table public.staff_profiles drop constraint if exists staff_profiles_role_check;
 alter table public.staff_profiles
   add constraint staff_profiles_role_check
