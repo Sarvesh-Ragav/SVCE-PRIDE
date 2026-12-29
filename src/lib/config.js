@@ -38,6 +38,23 @@ export const COLUMNS = [
   { key: "principalScore", label: "Principal Score" }
 ];
 
+export const CUSTOM_COLUMNS = [
+  { key: "goalSetting", label: "Max marks" },
+  { key: "goalAchievement", label: "Self score" },
+  { key: "hodScore", label: "HOD Score" },
+  { key: "principalScore", label: "Principal Score" }
+];
+
+export const CUSTOM_ROLES = ["non_teaching", "non_academic"];
+
+export function isCustomRole(role) {
+  return CUSTOM_ROLES.includes(role);
+}
+
+export function hasOwnAppraisal(role) {
+  return role === "staff" || isCustomRole(role);
+}
+
 // Teaching, Research and Admin: every appraisal line carries one of these tags.
 export const AREAS = [
   { key: "T", label: "Teaching (T)" },

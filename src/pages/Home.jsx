@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Api } from "../lib/api";
-import { buildForm, emptyEntries } from "../lib/form";
-import { buildReviewerDashboard, buildStaffDashboard } from "../lib/dashboard";
+import { buildCustomForm, buildForm, emptyEntries } from "../lib/form";
+import { buildCustomDashboard, buildReviewerDashboard, buildStaffDashboard } from "../lib/dashboard";
+import { isCustomRole } from "../lib/config";
 import { formatDate, getPhases } from "../lib/phases";
 import GuidelinesLink from "../components/GuidelinesLink";
 import CompletionPie from "./admin/CompletionPie";
@@ -71,7 +72,7 @@ function EmployeeDetails({ employee }) {
   );
 }
 
-function DeadlinesCard({ rows, error, actions }) {
+function DeadlinesCard({ rows, error, actions, guidelines = true }) {
   return (
     <motion.section
       className="panel dash-deadlines"
@@ -96,9 +97,11 @@ function DeadlinesCard({ rows, error, actions }) {
 
       {actions ? <div className="dash-status-actions">{actions}</div> : null}
 
-      <div className="dash-deadline-links">
-        <GuidelinesLink className="text-link">Appraisal Guidelines</GuidelinesLink>
-      </div>
+      {guidelines ? (
+        <div className="dash-deadline-links">
+          <GuidelinesLink className="text-link">Appraisal Guidelines</GuidelinesLink>
+        </div>
+      ) : null}
     </motion.section>
   );
 }
@@ -251,9 +254,70 @@ function ReviewerHome({ employee }) {
   );
 }
 
+function CustomHome({ employee }) {
+  const [phases, setPhases] = useState(() => getPhases(null));
+  const [form, setForm] = useState(() => buildCustomForm([]));
+  const [entries, setEntries] = useState(() => emptyEntries(null));
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([Api.getDeadlines(), Api.getCustomForm(employee.userId)])
+      .then(async ([deadlines, loadedForm]) => {
+        const loaded = await Api.getEntries(employee.userId, loadedForm);
+        if (!active) return;
+        setPhases(getPhases(deadlines));
+        setForm(loadedForm);
+        setEntries(loaded);
+      })
+      .catch((err) => active && setError(err.message || "Unable to load dashboard."))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [employee.userId]);
+
+  const dash = useMemo(
+    () => buildCustomDashboard({ employee, phases, entries, form }),
+    [employee, phases, entries, form]
+  );
+
+  return (
+    <div className="home-layout dash-home">
+      <motion.section
+        className="panel dash-welcome"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+      >
+        <div className="dash-welcome-copy">
+          <div className="dash-welcome-head">
+            <ProfilePhoto employee={employee} />
+            <h1 className="dash-welcome-title">Hello, {employee.name}</h1>
+          </div>
+          <EmployeeDetails employee={employee} />
+        </div>
+      </motion.section>
+
+      <DeadlinesCard
+        rows={dash.deadlineRows}
+        error={error}
+        guidelines={false}
+        actions={
+          <Link className="btn btn-primary" to="/appraisal">
+            Open Appraisal
+          </Link>
+        }
+      />
+    </div>
+  );
+}
+
 export default function Home() {
   const { employee } = useAuth();
   if (employee.role === "hr") return <Navigate to="/admin" replace />;
+  if (isCustomRole(employee.role)) return <CustomHome employee={employee} />;
   return employee.role === "staff" ? (
     <StaffHome employee={employee} />
   ) : (

@@ -313,6 +313,16 @@
   .cat-dot, .review-card, .meter-bar span { transition: none; }
 }
 
+.criteria-panel { padding: 16px 18px 18px; }
+.criteria-table input { width: 100%; }
+.criteria-input, .criteria-score {
+  height: 34px; padding: 0 10px; font: inherit; font-size: 13.5px;
+  color: var(--navy); background: #fffdf6; border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.criteria-score { width: 88px; text-align: center; }
+.criteria-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.criteria-add .criteria-input { flex: 1 1 220px; }
+
 /* Target and maximum under each item */
 .it-desc-text { display: grid; gap: 2px; min-width: 0; }
 .it-target { font-size: 11.5px; line-height: 1.3; color: var(--muted); }

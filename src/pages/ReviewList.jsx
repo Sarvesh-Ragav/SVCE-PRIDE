@@ -187,7 +187,7 @@ export default function ReviewList() {
                         />
                       </label>
                     ) : null}
-                    <Link className="review-card-link" to={`/review/${person.userId}/A`}>
+                    <Link className="review-card-link" to={person.custom ? `/review/${person.userId}` : `/review/${person.userId}/A`}>
                       <div className="review-card-who">
                         <h2>
                           {person.name}
@@ -199,9 +199,23 @@ export default function ReviewList() {
                         <p>{person.department}</p>
                       </div>
                       <div className="review-card-meters">
-                        <Meter label="Goals set" value={person.goals} total={person.totalItems} />
-                        <Meter label="Achievements" value={person.achievements} total={person.totalItems} />
-                        <Meter label={scoreLabel} value={person[scoreKey]} total={person.totalItems} />
+                        <Meter
+                          label={person.custom ? "Max marks" : "Goals set"}
+                          value={person.goals}
+                          total={person.totalItems}
+                        />
+                        <Meter
+                          label={person.custom ? "Self score" : "Achievements"}
+                          value={person.achievements}
+                          total={person.totalItems}
+                        />
+                        {person.custom && !person.hodApplies && scoreKey === "hod" ? null : (
+                          <Meter
+                            label={scoreLabel}
+                            value={person.custom && !person.hodApplies ? person.principal : person[scoreKey]}
+                            total={person.totalItems}
+                          />
+                        )}
                       </div>
                       <span className="review-card-open">Open</span>
                     </Link>

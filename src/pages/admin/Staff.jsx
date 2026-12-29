@@ -2,11 +2,11 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Modal from "../../components/Modal";
 import { Calc } from "../../lib/calc";
-import { AREAS, COLUMNS } from "../../lib/config";
+import { AREAS, COLUMNS, CUSTOM_COLUMNS } from "../../lib/config";
 import { formatDate } from "../../lib/phases";
 import { downloadCsv, fileName, individualReport, measureState, ROLE_LABEL } from "../../lib/reports";
 
-const ROLE_CHOICES = ["staff", "hod", "principal"];
+const ROLE_CHOICES = ["staff", "hod", "principal", "non_teaching", "non_academic"];
 
 function Progress({ count, total, applicable = true }) {
   const state = measureState(count, total, applicable);
@@ -51,15 +51,23 @@ function FacultyView({ person }) {
     ["Reviewer", person.reviewerName],
     ["Files attached", person.appraised ? person.counts.files : ""]
   ];
-  const stages = [
-    ["Goal Setting", person.counts.goals, true],
-    ["Mid-Course Review", person.counts.midCourse, true],
-    ["Goal Achievement", person.counts.achievements, true],
-    ["HOD Score", person.counts.hod, person.hodApplies],
-    ["Principal Score", person.counts.principal, true]
-  ];
+  const stages = person.custom
+    ? [
+        ["Max marks", person.counts.goals, true],
+        ["Self score", person.counts.achievements, true],
+        ["HOD Score", person.counts.hod, person.hodApplies],
+        ["Principal Score", person.counts.principal, true]
+      ]
+    : [
+        ["Goal Setting", person.counts.goals, true],
+        ["Mid-Course Review", person.counts.midCourse, true],
+        ["Goal Achievement", person.counts.achievements, true],
+        ["HOD Score", person.counts.hod, person.hodApplies],
+        ["Principal Score", person.counts.principal, true]
+      ];
   const { form, entries } = person;
-  const areas = person.appraised ? Calc.areaTotals(form, entries) : null;
+  const columns = person.custom ? CUSTOM_COLUMNS.filter((c) => c.key !== "hodScore" || person.hodApplies) : COLUMNS;
+  const areas = person.appraised && !person.custom ? Calc.areaTotals(form, entries) : null;
   const grand = person.appraised ? Calc.finalTotals(form, entries) : null;
 
   return (
@@ -85,7 +93,7 @@ function FacultyView({ person }) {
       </dl>
 
       {!person.appraised ? null : form.items.length === 0 ? (
-        <p className="null-copy">No appraisal form is set up for the designation "{person.designation}".</p>
+        <p className="null-copy">{person.custom ? "No criteria yet." : `No appraisal form is set up for the designation "${person.designation}".`}</p>
       ) : (
         <>
           <h3 className="fv-title">Appraisal progress</h3>
@@ -105,7 +113,7 @@ function FacultyView({ person }) {
                 <tr>
                   <th scope="col">Head</th>
                   <th scope="col">Maximum</th>
-                  {COLUMNS.map((c) => (
+                  {columns.map((c) => (
                     <th scope="col" key={c.key}>
                       {c.label}
                     </th>
@@ -119,25 +127,27 @@ function FacultyView({ person }) {
                     <tr key={category.code}>
                       <th scope="row">{category.name}</th>
                       <td>{Calc.maxOf(category.items)}</td>
-                      {COLUMNS.map((c) => (
+                      {columns.map((c) => (
                         <td key={c.key}>{t[c.key]}</td>
                       ))}
                     </tr>
                   );
                 })}
-                {AREAS.map((area) => (
-                  <tr key={area.key} className="fv-area">
-                    <th scope="row">{area.label}</th>
-                    <td>{Calc.maxOf(form.items.filter((item) => item.area === area.key))}</td>
-                    {COLUMNS.map((c) => (
-                      <td key={c.key}>{areas[area.key][c.key]}</td>
+                {person.custom
+                  ? null
+                  : AREAS.map((area) => (
+                      <tr key={area.key} className="fv-area">
+                        <th scope="row">{area.label}</th>
+                        <td>{Calc.maxOf(form.items.filter((item) => item.area === area.key))}</td>
+                        {columns.map((c) => (
+                          <td key={c.key}>{areas[area.key][c.key]}</td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
-                ))}
                 <tr className="fv-total">
                   <th scope="row">Total</th>
                   <td>{form.total}</td>
-                  {COLUMNS.map((c) => (
+                  {columns.map((c) => (
                     <td key={c.key}>{grand[c.key]}</td>
                   ))}
                 </tr>
@@ -153,15 +163,15 @@ function FacultyView({ person }) {
               <table className="admin-table import-lines">
                 <thead>
                   <tr>
-                    <th scope="col">KRA</th>
-                    <th scope="col">Area</th>
+                    <th scope="col">{person.custom ? "Criterion" : "KRA"}</th>
+                    {person.custom ? null : <th scope="col">Area</th>}
                     <th scope="col">Max</th>
-                    {COLUMNS.map((c) => (
+                    {columns.map((c) => (
                       <th scope="col" key={c.key}>
                         {c.label}
                       </th>
                     ))}
-                    <th scope="col">Achievements</th>
+                    {person.custom ? null : <th scope="col">Achievements</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -170,12 +180,12 @@ function FacultyView({ person }) {
                     return (
                       <tr key={item.id}>
                         <td>{item.description}</td>
-                        <td>{item.area}</td>
+                        {person.custom ? null : <td>{item.area}</td>}
                         <td>{item.max}</td>
-                        {COLUMNS.map((c) => (
+                        {columns.map((c) => (
                           <td key={c.key}>{show(e[c.key])}</td>
                         ))}
-                        <td>{show(e.achievementText)}</td>
+                        {person.custom ? null : <td>{show(e.achievementText)}</td>}
                       </tr>
                     );
                   })}
@@ -276,7 +286,7 @@ export default function Staff({ people }) {
                       <Progress count={p.counts.goals} total={p.totalItems} />
                     </td>
                     <td>
-                      <Progress count={p.counts.midCourse} total={p.totalItems} />
+                      <Progress count={p.counts.midCourse} total={p.totalItems} applicable={!p.custom} />
                     </td>
                     <td>
                       <Progress count={p.counts.achievements} total={p.totalItems} />
@@ -329,7 +339,7 @@ export default function Staff({ people }) {
                   >
                     Download CSV
                   </button>
-                  <Link className="btn btn-outline" to={`/admin/view/${viewing.userId}/A`}>
+                  <Link className="btn btn-outline" to={viewing.custom ? `/admin/view/${viewing.userId}` : `/admin/view/${viewing.userId}/A`}>
                     Open full appraisal
                   </Link>
                 </>

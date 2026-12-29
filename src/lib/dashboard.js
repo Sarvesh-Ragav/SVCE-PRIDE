@@ -81,6 +81,28 @@ export function buildStaffDashboard({ employee, phases, entries, form }) {
   };
 }
 
+export function buildCustomDashboard({ employee, phases, entries, form }) {
+  const self = overallProgress(form, entries, "goalAchievement");
+  const hod = overallProgress(form, entries, "hodScore");
+  const principal = overallProgress(form, entries, "principalScore");
+  const hodApplies = employee.role === "non_teaching";
+  const rows = [
+    ["achievement", "Self score", phases.achievement, self.total > 0 && self.filled === self.total],
+    ...(hodApplies ? [["hodReview", "HOD score", phases.hodReview, hod.total > 0 && hod.filled === hod.total]] : []),
+    ["principalReview", "Principal score", phases.principalReview, principal.total > 0 && principal.filled === principal.total]
+  ];
+  return {
+    academicYear: CONFIG.academicYear,
+    employee,
+    deadlineRows: rows.map(([key, label, phase, done]) => ({
+      key,
+      label,
+      date: windowText(phase),
+      ...phaseStatus(phase, done)
+    }))
+  };
+}
+
 /** HOD / Principal dashboard view-model, built from the faculty they can see. */
 export function buildReviewerDashboard({ employee, phases, faculty }) {
   const own = employee.role === "hod" ? "hod" : "principal";

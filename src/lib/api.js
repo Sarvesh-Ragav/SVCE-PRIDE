@@ -1,5 +1,5 @@
-import { CONFIG, GUIDELINES_FILE, setAcademicYear } from "./config";
-import { buildForm, emptyEntries } from "./form";
+import { CONFIG, GUIDELINES_FILE, isCustomRole, setAcademicYear } from "./config";
+import { buildCustomForm, buildForm, emptyEntries } from "./form";
 import { supabase } from "./supabase";
 
 const BUCKET = "appraisal-files";
@@ -205,7 +205,7 @@ export const Api = {
       }
       return rows;
     };
-    const [profiles, entries, attachments, limits] = await Promise.all([
+    const [profiles, entries, attachments, limits, criteria] = await Promise.all([
       pageAll(
         "staff_profiles",
         "id, staff_id, name, designation, department, email, mobile, date_of_joining, role, reports_to, photo_url",
@@ -219,9 +219,12 @@ export const Api = {
       pageAll("appraisal_attachments", "id, user_id, item_id, file_name, file_size", (q) =>
         q.eq("academic_year", year()).order("id")
       ),
-      Api.getKraLimits()
+      Api.getKraLimits(),
+      pageAll("custom_criteria", "user_id, item_id, title, max_marks, sort_order", (q) =>
+        q.eq("academic_year", year()).order("user_id").order("sort_order")
+      ).catch(() => [])
     ]);
-    return { profiles, entries, attachments, limits };
+    return { profiles, entries, attachments, limits, criteria };
   },
 
   /** HR only: edit a staff record (name, designation, department, contact, role, reporting line). */
@@ -335,6 +338,63 @@ export const Api = {
     return buildForm(designation, await Api.getKraLimits());
   },
 
+  async listCriteria(userId) {
+    const { data, error } = await supabase
+      .from("custom_criteria")
+      .select("item_id, title, max_marks, sort_order")
+      .eq("user_id", userId)
+      .eq("academic_year", year())
+      .order("sort_order")
+      .order("item_id");
+    if (error) throw apiError("Unable to load criteria.", error);
+    return data || [];
+  },
+
+  async getCustomForm(userId) {
+    return buildCustomForm(await Api.listCriteria(userId));
+  },
+
+  async addCriterion(userId, { title, maxMarks, sortOrder }) {
+    const itemId = `c-${crypto.randomUUID()}`;
+    const { error } = await supabase.from("custom_criteria").insert({
+      user_id: userId,
+      academic_year: year(),
+      item_id: itemId,
+      title: String(title || "").trim(),
+      max_marks: maxMarks,
+      sort_order: sortOrder
+    });
+    if (error) throw apiError("Unable to add criterion.", error);
+    return itemId;
+  },
+
+  async updateCriterion(userId, itemId, { title, maxMarks }) {
+    const { error } = await supabase
+      .from("custom_criteria")
+      .update({ title: String(title || "").trim(), max_marks: maxMarks })
+      .eq("user_id", userId)
+      .eq("academic_year", year())
+      .eq("item_id", itemId);
+    if (error) throw apiError("Unable to save criterion.", error);
+  },
+
+  async deleteCriterion(userId, itemId) {
+    const { error: entryError } = await supabase
+      .from("appraisal_entries")
+      .delete()
+      .eq("user_id", userId)
+      .eq("academic_year", year())
+      .eq("item_id", itemId);
+    if (entryError) throw apiError("Unable to remove criterion.", entryError);
+    const { error } = await supabase
+      .from("custom_criteria")
+      .delete()
+      .eq("user_id", userId)
+      .eq("academic_year", year())
+      .eq("item_id", itemId);
+    if (error) throw apiError("Unable to remove criterion.", error);
+  },
+
   async getBreakthroughs(userId) {
     const { data, error } = await supabase
       .from("appraisal_breakthroughs")
@@ -380,6 +440,11 @@ export const Api = {
     const entries = emptyEntries(form);
     for (const row of data || []) {
       if (entries[row.item_id]) entries[row.item_id] = toEntry(row);
+    }
+    if (form?.custom) {
+      for (const item of form.items) {
+        entries[item.id].goalSetting = String(item.max);
+      }
     }
     return entries;
   },
@@ -489,22 +554,28 @@ export const Api = {
   /** People who report to the signed-in HOD (their team) or Principal (all staff and HODs), with progress. */
   async listReviewees() {
     const me = await currentUserId();
-    const [profiles, entries, limits] = await Promise.all([
+    const [profiles, entries, limits, criteria] = await Promise.all([
       supabase
         .from("staff_profiles")
-        .select("id, staff_id, name, designation, department")
-        .in("role", ["staff", "hod"])
+        .select("id, staff_id, name, designation, department, role")
+        .in("role", ["staff", "hod", "non_teaching", "non_academic"])
         .neq("id", me)
         .order("name"),
       supabase
         .from("appraisal_entries")
-        .select("user_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score")
+        .select("user_id, item_id, goal_setting, achievement_score, achievement_text, hod_score, principal_score")
         .eq("academic_year", year()),
-      Api.getKraLimits()
+      Api.getKraLimits(),
+      supabase.from("custom_criteria").select("user_id, item_id").eq("academic_year", year())
     ]);
     if (profiles.error) throw apiError("Unable to load faculty.", profiles.error);
     if (entries.error) throw apiError("Unable to load faculty progress.", entries.error);
+    const criteriaRows = criteria.error ? [] : criteria.data || [];
 
+    const criteriaCount = new Map();
+    for (const row of criteriaRows) {
+      criteriaCount.set(row.user_id, (criteriaCount.get(row.user_id) || 0) + 1);
+    }
     const stats = new Map();
     for (const row of entries.data || []) {
       const s = stats.get(row.user_id) || { goals: 0, achievements: 0, hod: 0, principal: 0 };
@@ -514,15 +585,28 @@ export const Api = {
       if (row.principal_score != null) s.principal += 1;
       stats.set(row.user_id, s);
     }
-    return (profiles.data || []).map((p) => ({
-      userId: p.id,
-      id: p.staff_id,
-      name: p.name,
-      designation: p.designation,
-      department: p.department,
-      totalItems: limits.filter((row) => row.designation === p.designation).length,
-      ...(stats.get(p.id) || { goals: 0, achievements: 0, hod: 0, principal: 0 })
-    }));
+    return (profiles.data || []).map((p) => {
+      const custom = isCustomRole(p.role);
+      const totalItems = custom
+        ? criteriaCount.get(p.id) || 0
+        : limits.filter((row) => row.designation === p.designation).length;
+      const counts = stats.get(p.id) || { goals: 0, achievements: 0, hod: 0, principal: 0 };
+      return {
+        userId: p.id,
+        id: p.staff_id,
+        name: p.name,
+        designation: p.designation,
+        department: p.department,
+        role: p.role,
+        custom,
+        hodApplies: p.role !== "non_academic",
+        totalItems,
+        goals: custom ? totalItems : counts.goals,
+        achievements: counts.achievements,
+        hod: counts.hod,
+        principal: counts.principal
+      };
+    });
   },
 
   async listStageReviews() {

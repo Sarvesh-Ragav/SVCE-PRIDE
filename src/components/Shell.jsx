@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { CONFIG } from "../lib/config";
+import { CONFIG, hasOwnAppraisal as ownsAppraisal, isCustomRole } from "../lib/config";
 import { flushPendingSaves } from "../lib/pendingSaves";
 import GuidelinesLink from "./GuidelinesLink";
 import PageLoader from "./PageLoader";
@@ -88,7 +88,7 @@ export default function Shell() {
 
   const closeDrawer = () => setDrawerOpen(false);
   const isHr = employee.role === "hr";
-  const hasOwnAppraisal = employee.role === "staff";
+  const hasOwnAppraisal = ownsAppraisal(employee.role);
   const canReview = employee.role === "hod" || employee.role === "principal";
   const shortRole =
     employee.role === "hod"
@@ -209,9 +209,11 @@ export default function Shell() {
                     Faculty Reviews
                   </MenuLink>
                 ) : null}
-                <GuidelinesLink className="drawer-link" onClick={closeDrawer}>
-                  Guidelines
-                </GuidelinesLink>
+                {isCustomRole(employee.role) ? null : (
+                  <GuidelinesLink className="drawer-link" onClick={closeDrawer}>
+                    Guidelines
+                  </GuidelinesLink>
+                )}
               </nav>
 
               <div className="drawer-foot">

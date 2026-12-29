@@ -3,6 +3,8 @@ import { useParams } from "react-router-dom";
 import AppraisalWorkspace from "../components/AppraisalWorkspace";
 import PageLoader from "../components/PageLoader";
 import { Api } from "../lib/api";
+import { isCustomRole } from "../lib/config";
+import CustomAppraisal from "./CustomAppraisal";
 
 export default function ReviewDetail({ admin = false }) {
   const { userId } = useParams();
@@ -23,12 +25,16 @@ export default function ReviewDetail({ admin = false }) {
 
   if (error) return <p className="form-error">{error}</p>;
   if (!subject) return <PageLoader label="Loading faculty appraisal" />;
+  const backLink = admin ? { to: "/admin/staff", label: "All staff" } : { to: "/review", label: "All faculty" };
+  if (isCustomRole(subject.role)) {
+    return <CustomAppraisal key={subject.userId} subject={subject} backLink={backLink} />;
+  }
   return (
     <AppraisalWorkspace
       key={subject.userId}
       subject={subject}
       basePath={admin ? `/admin/view/${userId}` : `/review/${userId}`}
-      backLink={admin ? { to: "/admin/staff", label: "All staff" } : { to: "/review", label: "All faculty" }}
+      backLink={backLink}
     />
   );
 }

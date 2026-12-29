@@ -33,7 +33,8 @@ function RoleGate({ allow, children }) {
   return children;
 }
 
-const STAFF = ["staff"]; // people who fill in their own appraisal
+const STAFF = ["staff"];
+const OWN_APPRAISAL = ["staff", "non_teaching", "non_academic"];
 const REVIEWERS = ["hod", "principal"];
 const HR = ["hr"];
 
@@ -48,7 +49,7 @@ export default function App() {
             <Route
               path="/appraisal/:cat?"
               element={
-                <RoleGate allow={STAFF}>
+                <RoleGate allow={OWN_APPRAISAL}>
                   <Appraisal />
                 </RoleGate>
               }

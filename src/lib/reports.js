@@ -1,22 +1,41 @@
 // HR dashboard maths and CSV reports, built from the rows returned by Api.adminLoad().
 import { Calc } from "./calc";
-import { AREAS, COLUMNS, CONFIG } from "./config";
-import { buildForm, emptyEntries } from "./form";
+import { AREAS, COLUMNS, CONFIG, isCustomRole } from "./config";
+import { buildCustomForm, buildForm, emptyEntries } from "./form";
 
 const text = (value) => (value == null ? "" : String(value));
 
-export const ROLE_LABEL = { staff: "Faculty", hod: "HOD", principal: "Principal", hr: "HR" };
+export const ROLE_LABEL = {
+  staff: "Faculty",
+  hod: "HOD",
+  principal: "Principal",
+  hr: "HR",
+  non_teaching: "Non-teaching faculty",
+  non_academic: "Non-academic faculty"
+};
 
-/** People with their entries, counts and reporting line. Only staff and HODs have an appraisal. */
-export function buildDirectory({ profiles, entries, attachments, limits }) {
+/** People with their entries, counts and reporting line. */
+export function buildDirectory({ profiles, entries, attachments, limits, criteria = [] }) {
   const forms = new Map();
   const formFor = (designation) => {
     if (!forms.has(designation)) forms.set(designation, buildForm(designation, limits));
     return forms.get(designation);
   };
+  const criteriaByUser = new Map();
+  for (const row of criteria) {
+    const list = criteriaByUser.get(row.user_id) || [];
+    list.push(row);
+    criteriaByUser.set(row.user_id, list);
+  }
   const byId = new Map(profiles.map((p) => [p.id, p]));
   const people = new Map();
   for (const p of profiles) {
+    const custom = isCustomRole(p.role);
+    const form = custom ? buildCustomForm(criteriaByUser.get(p.id) || []) : formFor(p.designation);
+    const personEntries = emptyEntries(form);
+    if (custom) {
+      for (const item of form.items) personEntries[item.id].goalSetting = String(item.max);
+    }
     people.set(p.id, {
       userId: p.id,
       staffId: p.staff_id,
@@ -27,23 +46,31 @@ export function buildDirectory({ profiles, entries, attachments, limits }) {
       mobile: p.mobile || "",
       dateOfJoining: p.date_of_joining || "",
       role: p.role,
+      custom,
       photoUrl: p.photo_url || "",
       reportsTo: p.reports_to,
       reportsToName: p.reports_to ? byId.get(p.reports_to)?.name || "" : "",
-      appraised: p.role === "staff" || p.role === "hod",
-      hodApplies: byId.get(p.reports_to)?.role === "hod",
-      form: formFor(p.designation),
-      totalItems: formFor(p.designation).items.length,
-      entries: emptyEntries(formFor(p.designation)),
-      counts: { goals: 0, midCourse: 0, achievements: 0, hod: 0, principal: 0, files: 0 },
+      appraised: p.role === "staff" || p.role === "hod" || custom,
+      hodApplies: custom ? p.role === "non_teaching" : byId.get(p.reports_to)?.role === "hod",
+      form,
+      totalItems: form.items.length,
+      entries: personEntries,
+      counts: {
+        goals: custom ? form.items.length : 0,
+        midCourse: 0,
+        achievements: 0,
+        hod: 0,
+        principal: 0,
+        files: 0
+      },
       files: {}
     });
   }
   for (const row of entries) {
     const person = people.get(row.user_id);
-    if (!person || !person.entries[row.item_id]) continue; // not a line of this person's form
+    if (!person || !person.entries[row.item_id]) continue;
     person.entries[row.item_id] = {
-      goalSetting: text(row.goal_setting),
+      goalSetting: person.custom ? person.entries[row.item_id].goalSetting : text(row.goal_setting),
       midCourseText: row.mid_course_text ?? "",
       goalAchievement: text(row.achievement_score),
       achievementText: row.achievement_text ?? "",
@@ -51,7 +78,7 @@ export function buildDirectory({ profiles, entries, attachments, limits }) {
       principalScore: text(row.principal_score)
     };
     const c = person.counts;
-    if (row.goal_setting != null) c.goals += 1;
+    if (!person.custom && row.goal_setting != null) c.goals += 1;
     if ((row.mid_course_text || "").trim() !== "") c.midCourse += 1;
     if (row.achievement_score != null || (row.achievement_text || "").trim() !== "") c.achievements += 1;
     if (row.hod_score != null) c.hod += 1;
@@ -71,7 +98,11 @@ export function buildDirectory({ profiles, entries, attachments, limits }) {
       all.find((p) => p.role === "hod" && p.userId === person.reportsTo) ||
       all.find((p) => p.role === "hod" && p.department && p.department === person.department);
     person.appraiserName =
-      person.role === "hod" ? principal?.name || "" : person.role === "staff" ? hod?.name || person.reportsToName : "";
+      person.role === "hod" || person.role === "non_academic"
+        ? principal?.name || ""
+        : person.role === "staff" || person.role === "non_teaching"
+          ? hod?.name || person.reportsToName
+          : "";
     person.reviewerName = person.appraised ? principal?.name || "" : "";
   }
   return all;
